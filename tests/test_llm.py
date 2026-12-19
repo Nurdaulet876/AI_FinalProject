@@ -83,6 +83,24 @@ def test_rate_limit_is_retried_with_server_delay():
     assert len(client.requests) == 3
 
 
+@pytest.mark.parametrize("code", [429, 500, 503, 504])
+def test_temporary_errors_are_retried(code):
+    llm, client, pauses = gemini(api_error(code), "{}")
+
+    assert llm.generate_json(**REQUEST) == "{}"
+    assert pauses == [2.0] and len(client.requests) == 2
+
+
+def test_client_timeout_is_two_minutes_in_milliseconds(monkeypatch):
+    created = {}
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("google.genai.Client", lambda **options: created.update(options))
+
+    GeminiLLM()
+
+    assert created["http_options"].timeout == 2 * 60 * 1000
+
+
 def test_retries_end_with_an_error_without_server_text():
     llm, client, pauses = gemini(*[api_error(429)] * 5)
 

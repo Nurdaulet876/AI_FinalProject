@@ -17,10 +17,11 @@ from pathlib import Path
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_CACHE_DIR = ".cache/llm"
 
-_RETRY_CODES = {429, 500, 503}
+_RETRY_CODES = {429, 500, 503, 504}
 _MAX_ATTEMPTS = 5
 _MAX_PAUSE = 60.0
-_TIMEOUT_MS = 120_000
+# HttpOptions.timeout в google-genai задаётся в миллисекундах: это 2 минуты, а не 120 000 с.
+GEMINI_TIMEOUT_MS = 120_000
 
 # Разметка пунктов в запросе. Не «[id]»: с квадратной скобки начинаются метки [ФИО_1].
 CLAUSE_MARK = "<<{clause_id}>>"
@@ -103,7 +104,7 @@ def _make_client():
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise LLMError("Не задан GEMINI_API_KEY")
-    return genai.Client(api_key=key, http_options=types.HttpOptions(timeout=_TIMEOUT_MS))
+    return genai.Client(api_key=key, http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
 
 
 def _pause(details: object, attempt: int) -> float:
