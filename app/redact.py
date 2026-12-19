@@ -29,12 +29,17 @@ class _Span:
 
 def redact(text: str) -> Redaction:
     """Заменяет персональные данные метками; одинаковые значения получают одну метку."""
+    return _replace(text, find_spans(text))
+
+
+def find_spans(text: str) -> list[_Span]:
+    """Что будет заменено: непересекающиеся фрагменты по порядку (нужно eval)."""
     spans: list[_Span] = []
     for finder in (_find_exact, _find_addresses, _find_names):
         for span in finder(text):
             if all(span.stop <= s.start or span.start >= s.stop for s in spans):
                 spans.append(span)
-    return _replace(text, sorted(spans, key=lambda span: span.start))
+    return sorted(spans, key=lambda span: span.start)
 
 
 def _replace(text: str, spans: list[_Span]) -> Redaction:

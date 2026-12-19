@@ -7,3 +7,7 @@ data/uploads/
 agent-logs/all/
 *.db
 .cache/
+# Пробные прогоны eval
+eval/results/*-fake.*
+eval/results/*-limit.*
+eval/results/fake.*

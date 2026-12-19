@@ -1,18 +1,21 @@
 """Единственное место вызова LLM: GeminiLLM, FakeLLM, ретраи, кэш.
 
-Сюда приходит только обезличенный текст. Модуль ничего не логирует, а сообщения
-об ошибках не содержат ни запроса, ни ответа, ни ключа. Ключ читается только из
-GEMINI_API_KEY.
+Сюда приходит только обезличенный текст. В лог пишутся только неудачные попытки:
+код, сообщение сервера и пауза, без запроса и ответа. Сообщения исключений не содержат
+ни запроса, ни ответа, ни ключа. Ключ читается только из GEMINI_API_KEY.
 """
 
 import hashlib
 import json
+import logging
 import os
 import re
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from pathlib import Path
+
+logger = logging.getLogger("smartdocument.llm")
 
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_CACHE_DIR = ".cache/llm"
@@ -30,6 +33,7 @@ _EMBED_BATCH = 100
 
 _RETRY_CODES = {429, 500, 503, 504}
 _MAX_ATTEMPTS = 5
+_MIN_PAUSE = 1.0
 _MAX_PAUSE = 60.0
 # HttpOptions.timeout в google-genai задаётся в миллисекундах: это 2 минуты, а не 120 000 с.
 GEMINI_TIMEOUT_MS = 120_000
@@ -42,6 +46,10 @@ class LLMError(RuntimeError):
     """Модель не дала ответа."""
 
 
+class QuotaExhaustedError(LLMError):
+    """Дневная квота кончилась: повторять сегодня бессмысленно."""
+
+
 class LLM(ABC):
     name = "llm"
     model = ""
@@ -50,6 +58,10 @@ class LLM(ABC):
     @abstractmethod
     def embed(self, texts: list[str], task: str) -> list[list[float]]:
         """Вектор на каждый текст; `task` — «document» (пункт) или «query» (вопрос)."""
+
+    @abstractmethod
+    def generate_text(self, *, system: str, prompt: str) -> str:
+        """Свободный ответ без JSON-схемы (baseline в eval)."""
 
     @abstractmethod
     def generate_json(
@@ -83,19 +95,39 @@ class GeminiLLM(LLM):
         self._sleep = sleep
         self._client = client or _make_client()
 
-    def _call(self, request: Callable[[], object]):
-        """Запрос с паузой и повтором при временных ошибках."""
+    def _call(self, request: Callable[[], object], sent: str):
+        """Не больше _MAX_ATTEMPTS попыток при временных ошибках; `sent` не должен попасть в лог."""
         from google.genai import errors
 
         for attempt in range(1, _MAX_ATTEMPTS + 1):
             try:
                 return request()
             except errors.APIError as error:
-                if error.code not in _RETRY_CODES or attempt == _MAX_ATTEMPTS:
-                    # from None: исходное исключение несёт тело ответа сервера.
+                daily = error.code == 429 and _is_daily_quota(error)
+                retry = error.code in _RETRY_CODES and not daily and attempt < _MAX_ATTEMPTS
+                pause = _pause(error.details, attempt) if retry else 0.0
+                logger.warning(
+                    "llm attempt=%d/%d code=%s status=%s pause=%.0fs message=%s",
+                    attempt,
+                    _MAX_ATTEMPTS,
+                    error.code,
+                    error.status,
+                    pause,
+                    _safe_message(error.message, sent),
+                )
+                # from None: исходное исключение несёт тело ответа сервера.
+                if daily:
+                    raise QuotaExhaustedError(
+                        f"Дневная квота Gemini для модели {self.model} исчерпана (429). "
+                        "Повторите после сброса квоты или выберите другую модель в GEMINI_MODEL."
+                    ) from None
+                if not retry:
                     raise LLMError(f"Gemini API: ошибка {error.code} {error.status}") from None
-                self._sleep(_pause(error.details, attempt))
+                self._sleep(pause)
             except Exception as error:
+                logger.warning(
+                    "llm attempt=%d/%d error=%s pause=0s", attempt, _MAX_ATTEMPTS, type(error).__name__
+                )
                 raise LLMError(f"Gemini API недоступен: {type(error).__name__}") from None
 
     def embed(self, texts, task):
@@ -116,13 +148,31 @@ class GeminiLLM(LLM):
             response = self._call(
                 lambda: self._client.models.embed_content(
                     model=self.embed_model, contents=contents, config=config
-                )
+                ),
+                "\n".join(texts[start : start + _EMBED_BATCH]),
             )
             embeddings = response.embeddings or []
             if len(embeddings) != len(contents) or not all(item.values for item in embeddings):
                 raise LLMError("Gemini вернул не все эмбеддинги")
             vectors += [list(item.values) for item in embeddings]
         return vectors
+
+    def _generate(self, prompt: str, config) -> str:
+        response = self._call(
+            lambda: self._client.models.generate_content(
+                model=self.model, contents=prompt, config=config
+            ),
+            prompt,
+        )
+        if not response.text:
+            raise LLMError("Gemini вернул пустой ответ")
+        return response.text
+
+    def generate_text(self, *, system, prompt):
+        from google.genai import types
+
+        config = types.GenerateContentConfig(system_instruction=system, temperature=0)
+        return self._generate(prompt, config)
 
     def generate_json(self, *, system, prompt, schema, validate=None):
         from google.genai import types
@@ -133,15 +183,7 @@ class GeminiLLM(LLM):
             response_mime_type="application/json",
             response_json_schema=schema,
         )
-        response = self._call(
-            lambda: self._client.models.generate_content(
-                model=self.model, contents=prompt, config=config
-            )
-        )
-
-        text = response.text
-        if not text:
-            raise LLMError("Gemini вернул пустой ответ")
+        text = self._generate(prompt, config)
         if validate:
             validate(text)
         return text
@@ -157,10 +199,26 @@ def _make_client():
     return genai.Client(api_key=key, http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
 
 
+def _is_daily_quota(error) -> bool:
+    """Дневная квота названа в quotaId («…PerDayPerProject…») или в тексте («per day»)."""
+    return bool(re.search(r"per[ _-]?day", f"{error.details} {error.message}", re.IGNORECASE))
+
+
+def _safe_message(message: str | None, sent: str) -> str:
+    """Сообщение сервера одной строкой; скрывается, если повторяет кусок запроса."""
+    text = " ".join((message or "").split())[:500]
+    request = " ".join(sent.split())
+    window = 16
+    echoed = (request and request in text) or any(
+        text[i : i + window] in request for i in range(len(text) - window + 1)
+    )
+    return "[скрыто: повторяет запрос]" if echoed else text
+
+
 def _pause(details: object, attempt: int) -> float:
     """Пауза из `retryDelay` («37s»), если сервер её прислал, иначе 2, 4, 8, 16 секунд."""
     delay = re.search(r"""['"]retryDelay['"]:\s*['"](\d+(?:\.\d+)?)s['"]""", str(details))
-    return min(float(delay[1]) if delay else 2.0**attempt, _MAX_PAUSE)
+    return max(_MIN_PAUSE, min(float(delay[1]) if delay else 2.0**attempt, _MAX_PAUSE))
 
 
 # ───────────── Кэш ─────────────
@@ -187,6 +245,15 @@ class CachedLLM(LLM):
         vectors = self.inner.embed(texts, task)
         self._write(path, json.dumps(vectors))
         return vectors
+
+    def generate_text(self, *, system, prompt):
+        request = json.dumps([self.name, self.model, "text", system, prompt], ensure_ascii=False)
+        path = self.cache_dir / f"{hashlib.sha256(request.encode()).hexdigest()}.txt"
+        if path.exists():
+            return path.read_text(encoding="utf-8")
+        text = self.inner.generate_text(system=system, prompt=prompt)
+        self._write(path, text)
+        return text
 
     def _write(self, path: Path, text: str) -> None:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -250,6 +317,10 @@ class FakeLLM(LLM):
     def __init__(self, response: str | None = None):
         self.response = response
         self.calls: list[dict] = []
+
+    def generate_text(self, *, system, prompt):
+        self.calls.append({"system": system, "prompt": prompt})
+        return self.response if self.response is not None else "NOT_FOUND"
 
     def embed(self, texts, task):
         self.calls.append({"task": task, "texts": list(texts)})

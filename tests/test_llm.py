@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 from google.genai import errors
 
-from app.llm import CachedLLM, FakeLLM, GeminiLLM, LLMError, get_llm
+from app.llm import CachedLLM, FakeLLM, GeminiLLM, LLMError, QuotaExhaustedError, get_llm
 from app.schemas import Extraction, llm_json_schema
 
 REQUEST = {"system": "s", "prompt": "<<1.1>> Пеня 1% в день.", "schema": llm_json_schema()}
@@ -201,3 +201,72 @@ def test_first_embedding_model_gets_task_type_instead_of_prefix(monkeypatch, tas
 
     assert client.config.task_type == task_type
     assert client.requests[0][1][0].parts[0].text == "а"
+
+
+def test_cache_key_includes_the_model(tmp_path):
+    first, second = FakeLLM(), FakeLLM()
+    second.model, second.embed_model = "other", "other-embed"
+
+    for inner in (first, second):
+        llm = CachedLLM(inner, tmp_path)
+        llm.generate_json(**REQUEST)
+        llm.generate_text(system="s", prompt="p")
+        llm.embed(["a"], "query")
+
+    assert len(first.calls) == len(second.calls) == 3
+    assert len(list(tmp_path.iterdir())) == 6
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]},
+        {"message": "Quota exceeded: requests per day"},
+    ],
+    ids=["quota-id", "message"],
+)
+def test_daily_quota_is_not_retried(extra):
+    llm, client, pauses = gemini(api_error(429, **extra), "{}")
+
+    with pytest.raises(QuotaExhaustedError, match="Дневная квота"):
+        llm.generate_json(**REQUEST)
+
+    assert pauses == [] and len(client.requests) == 1
+
+
+def test_minute_quota_is_retried_and_pause_is_capped():
+    details = [{"violations": [{"quotaId": "GenerateRequestsPerMinutePerProject"}]}, {"retryDelay": "900s"}]
+    llm, client, pauses = gemini(api_error(429, details=details), "{}")
+
+    assert llm.generate_json(**REQUEST) == "{}"
+    assert pauses == [60.0]
+
+
+def test_every_failed_attempt_is_logged(caplog):
+    llm, _, _ = gemini(*[api_error(503, message="model is overloaded")] * 5)
+
+    with pytest.raises(LLMError):
+        llm.generate_json(**REQUEST)
+
+    lines = [r.getMessage() for r in caplog.records if r.name == "smartdocument.llm"]
+    assert len(lines) == 5
+    assert "attempt=1/5 code=503" in lines[0] and "pause=2s message=model is overloaded" in lines[0]
+    assert "attempt=5/5" in lines[4] and "pause=0s" in lines[4]
+
+
+def test_log_hides_a_message_that_repeats_the_request(caplog):
+    prompt = "<<1.1>> Арендатор платит пеню 1% в день."
+    llm, _, _ = gemini(api_error(400, message=f"Invalid input: {prompt}"))
+
+    with pytest.raises(LLMError):
+        llm.generate_json(**{**REQUEST, "prompt": prompt})
+
+    assert "пеню" not in caplog.text and "[скрыто" in caplog.text
+
+
+@pytest.mark.parametrize("delay", ["0s", "0.3s"])
+def test_pause_is_at_least_a_second(delay):
+    llm, _, pauses = gemini(api_error(429, details=[{"retryDelay": delay}]), "{}")
+
+    assert llm.generate_json(**REQUEST) == "{}"
+    assert pauses == [1.0]
