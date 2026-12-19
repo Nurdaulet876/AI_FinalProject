@@ -11,3 +11,5 @@ agent-logs/all/
 eval/results/*-fake.*
 eval/results/*-limit.*
 eval/results/fake.*
+frontend/test-results/
+frontend/playwright-report/

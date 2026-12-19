@@ -1,6 +1,23 @@
 // Сгенерировано `npm run gen:api`. Не редактировать вручную.
 
 export interface paths {
+    "/eval/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Eval */
+        get: operations["latest_eval_eval_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/documents": {
         parameters: {
             query?: never;
@@ -249,6 +266,55 @@ export interface components {
             /** Risk Score */
             risk_score: number;
         };
+        /** EvalCell */
+        EvalCell: {
+            /** Value */
+            value: number | null;
+            /** Num */
+            num: number;
+            /** Den */
+            den: number;
+        };
+        /** EvalJudge */
+        EvalJudge: {
+            /** Checked */
+            checked: number;
+            /** Agreed */
+            agreed: number;
+        };
+        /** EvalMeta */
+        EvalMeta: {
+            /** Model */
+            model: string;
+            /** Documents */
+            documents: number;
+            /** Questions */
+            questions: number;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+        };
+        /** EvalMetric */
+        EvalMetric: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            baseline: components["schemas"]["EvalCell"];
+            pipeline: components["schemas"]["EvalCell"];
+        };
+        /**
+         * EvalReport
+         * @description Только сводные цифры: примеры ошибок с цитатами из отчёта наружу не отдаются.
+         */
+        EvalReport: {
+            meta: components["schemas"]["EvalMeta"];
+            /** Metrics */
+            metrics: components["schemas"]["EvalMetric"][];
+            judge: components["schemas"]["EvalJudge"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -358,6 +424,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    latest_eval_eval_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalReport"];
+                };
+            };
+        };
+    };
     list_documents_documents_get: {
         parameters: {
             query?: never;

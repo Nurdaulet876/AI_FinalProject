@@ -60,7 +60,8 @@ export function RisksTab({ risks, mapping, onJump }: { risks: Risk[]; mapping: M
           </article>
         );
       })}
-      {shown.length === 0 && (
+      {risks.length === 0 && <p className="mb-3 text-ink3">Модель не нашла в документе рискованных пунктов. Это не гарантия, что их нет.</p>}
+      {risks.length > 0 && shown.length === 0 && (
         <div className="rounded-[10px] border border-dashed border-line-hi p-3 text-xs text-ink3">Ничего не найдено по этому фильтру.</div>
       )}
       <div className="mt-3 rounded-[10px] border border-dashed border-line-hi p-3 text-xs text-ink3">

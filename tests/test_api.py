@@ -204,3 +204,35 @@ def test_chat_model_failure_saves_nothing(client, monkeypatch):
 
     assert ask(client, document_id, "Какая пеня в день?").status_code == 502
     assert client.get(f"/documents/{document_id}/chat").json() == []
+
+
+def test_eval_report_is_served_without_examples(client, tmp_path, monkeypatch):
+    cell = {"value": 0.5, "num": 1, "den": 2}
+    report = {
+        "meta": {"model": "m", "documents": 18, "questions": 38, "date": "2026-12-19T21:17:15+00:00"},
+        "metrics": [{"key": "fields", "label": "Поля", "baseline": cell, "pipeline": cell}],
+        "judge": {"checked": 22, "agreed": 20},
+        "worst": [{"got": "цитата из договора"}],
+    }
+    path = tmp_path / "latest.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    monkeypatch.setattr(api, "EVAL_REPORT", path)
+
+    response = client.get("/eval/latest")
+
+    assert response.status_code == 200
+    assert response.json()["metrics"][0]["pipeline"] == cell
+    assert "worst" not in response.json()
+
+
+@pytest.mark.parametrize("content", [None, "{не json", "{}"], ids=["missing", "broken", "empty"])
+def test_missing_or_broken_eval_report_is_404(client, tmp_path, monkeypatch, content):
+    path = tmp_path / "latest.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    monkeypatch.setattr(api, "EVAL_REPORT", path)
+
+    response = client.get("/eval/latest")
+
+    assert response.status_code == 404
+    assert "run_eval" in response.json()["detail"]

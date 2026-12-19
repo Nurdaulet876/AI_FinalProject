@@ -18,7 +18,7 @@ from typing import Literal
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app import rag, storage
 from app.analyze import AnalysisError, analyze_text
@@ -32,6 +32,7 @@ load_dotenv(encoding="utf-8-sig")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_QUESTION_CHARS = 1000
 SUPPORTED_SUFFIXES = (".pdf", ".docx", ".txt")
+EVAL_REPORT = Path(__file__).parents[1] / "eval" / "results" / "latest.json"
 
 logger = logging.getLogger("smartdocument")
 logger.setLevel(logging.INFO)
@@ -78,6 +79,39 @@ class ChatResponse(BaseModel):
     question: str
     reply: ChatMessage
     mapping: dict[str, str]
+
+
+class EvalMeta(BaseModel):
+    model: str
+    documents: int
+    questions: int
+    date: datetime
+
+
+class EvalCell(BaseModel):
+    value: float | None
+    num: float
+    den: float
+
+
+class EvalMetric(BaseModel):
+    key: str
+    label: str
+    baseline: EvalCell
+    pipeline: EvalCell
+
+
+class EvalJudge(BaseModel):
+    checked: int
+    agreed: int
+
+
+class EvalReport(BaseModel):
+    """Только сводные цифры: примеры ошибок с цитатами из отчёта наружу не отдаются."""
+
+    meta: EvalMeta
+    metrics: list[EvalMetric]
+    judge: EvalJudge
 
 
 def _summary(document: storage.Document) -> dict:
@@ -137,6 +171,16 @@ def _read_text(upload: UploadFile, suffix: str) -> tuple[str, int]:
     if not text.strip():
         raise HTTPException(400, "В документе нет текста")
     return text, len(data)
+
+
+@app.get("/eval/latest", response_model=EvalReport)
+def latest_eval():
+    try:
+        return EvalReport.model_validate_json(EVAL_REPORT.read_bytes())
+    except FileNotFoundError:
+        raise HTTPException(404, "Отчёта об оценке ещё нет: запустите python eval/run_eval.py") from None
+    except (OSError, ValidationError):
+        raise HTTPException(404, "Отчёт об оценке не читается: запустите python eval/run_eval.py") from None
 
 
 @app.post("/documents", status_code=201, response_model=UploadResponse)

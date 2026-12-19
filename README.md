@@ -1,6 +1,160 @@
-# AI_FinalProject
-**Project Title: SmartDocument AI – Intelligent Document Analysis Assistant**
+# SmartDocument AI – Intelligent Document Analysis Assistant
 
-**Project Summary:**
+SmartDocument AI helps individuals and businesses understand contracts before they sign them. Upload a rental agreement, a service contract or an invoice (PDF, DOCX or TXT) and get:
 
-SmartDocument AI is an AI-powered platform that helps individuals and businesses understand, analyze, and manage complex documents such as contracts, invoices, and official papers. It addresses the problem of time-consuming manual document analysis and difficulty understanding complicated information. Using LLMs, OCR, and RAG, the platform extracts key information, explains complex terms in simple language, identifies inconsistencies and potential risks, and answers questions based on the uploaded documents.
+- parties, amounts, deadlines and obligations;
+- risky clauses (non-refundable payments, hidden fees, unilateral changes, unequal termination, auto-renewal, penalties, vague wording) and contradictions between clauses;
+- a clause reference and a quote for every item, with the quote checked against the clause text;
+- a chat that answers questions from the document only, citing clauses, or says the document does not contain the answer;
+- a quality report comparing the pipeline with a single-prompt baseline.
+
+The web interface is in Russian. Contracts in Russian and English are supported. The analysis is a hint, not legal advice. Scanned images are not supported (no OCR).
+
+## How redaction works
+
+Personal data is replaced with placeholders **before** anything is sent to the LLM or saved:
+
+1. The text is extracted locally. The uploaded file is kept in a temporary folder only while the text is being read.
+2. Exact rules find e-mail addresses, IBANs, IIN/BIN numbers, phone numbers and ID document numbers; further rules and [Natasha](https://github.com/natasha/natasha) (runs locally) find addresses and names.
+3. Each value becomes a placeholder such as `[ФИО_1]` (person name) or `[ИИН_1]`; the same value gets the same placeholder.
+4. The table "placeholder → real value" is returned to the browser once, kept in the tab's `sessionStorage` and never stored or logged on the server. Closing the tab discards it.
+5. Chat questions are redacted the same way before they reach the LLM.
+6. SQLite holds only redacted text and results. Documents are deleted after `DOC_TTL_HOURS` (24 by default) or on request. The original file name is not stored.
+7. Upload is rejected without explicit consent. Logs contain no contract text or questions.
+
+Redaction can miss things. Do not upload documents that must not be shown to third parties: with the Gemini provider the redacted text goes to Google.
+
+## Running from a clean machine
+
+Requirements: Git, Python 3.11 or newer, Node.js 20.19+ or 22.12+.
+
+```bash
+git clone https://github.com/Nurdaulet876/AI_FinalProject.git
+cd AI_FinalProject
+python -m venv .venv
+```
+
+Activate the environment: `.venv\Scripts\activate` (Windows) or `source .venv/bin/activate` (Linux, macOS). Then start the API:
+
+```bash
+pip install -r requirements.txt
+uvicorn app.api:app --reload
+```
+
+In a second terminal:
+
+```bash
+cd AI_FinalProject/frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173, tick the consent box and click «Попробовать на примере» (try the sample).
+
+By default the app uses a **fake LLM**: no key, no network, simple keyword-based results. It is enough to see the whole flow, but not to judge quality.
+
+### Using Gemini
+
+Create a file named `.env` in the project root (it is ignored by Git):
+
+```
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your-key
+```
+
+Variables set in the shell take precedence over `.env`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` | `fake` | `fake` or `gemini` |
+| `GEMINI_API_KEY` | – | required for `gemini` |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | model for analysis and chat |
+| `GEMINI_EMBED_MODEL` | `gemini-embedding-2` | embedding model |
+| `DOC_TTL_HOURS` | `24` | how long documents are kept |
+| `RAG_TOP_K` | `4` | clauses passed to the chat model |
+| `RAG_MIN_SCORE` | `0.65` for Gemini | below this similarity the chat refuses without calling the model |
+| `DB_PATH` | `data/app.db` | SQLite file |
+| `LLM_CACHE_DIR` | `.cache/llm` for eval | cache of model responses |
+
+### Command line
+
+```bash
+python -m app.analyze data/docs/rent_01.txt
+python eval/run_eval.py --limit 2
+```
+
+## Tests
+
+```bash
+pytest -q
+cd frontend
+npm run test
+npm run build
+npx playwright install chromium
+npx playwright test
+```
+
+Tests never call external APIs. The end-to-end test starts its own servers on ports 8100 and 5273 with a temporary database. `npm run gen:api` regenerates the API types from the OpenAPI schema.
+
+## Evaluation
+
+18 synthetic contracts and 38 questions (30 answerable, 8 not). Model `gemini-3.5-flash-lite`, embeddings `gemini-embedding-2`, run of 2026-12-19. **Baseline:** the whole document in one prompt, without schema, segmentation or retrieval. Full report: [`eval/results/latest.md`](eval/results/latest.md).
+
+| Metric | Baseline | Pipeline |
+|---|---|---|
+| Field extraction | 90% (106/118) | 97% (114/118) |
+| – amounts | 92% (36/39) | 100% (39/39) |
+| – dates and durations | 84% (36/43) | 91% (39/43) |
+| – parties | 94% (34/36) | 100% (36/36) |
+| Risk precision | 91% (51/56) | 98% (55/56) |
+| Risk recall | 89% (51/57) | 96% (55/57) |
+| – correct severity among found | 73% (37/51) | 87% (48/55) |
+| Contradiction precision | 100% (6/6) | 86% (6/7) |
+| Contradiction recall | 100% (6/6) | 100% (6/6) |
+| Grounding (quotes confirmed) | 100% (234/234) | 100% (254/254) |
+| Chat score (0/1/2 rubric) | 87% (52/60) | 100% (60/60) |
+| – fully correct answers | 73% (22/30) | 100% (30/30) |
+| Correct clause reference | 100% (30/30) | 100% (30/30) |
+| Correct refusal | 100% (8/8) | 100% (8/8) |
+| False refusal (lower is better) | 0% (0/30) | 0% (0/30) |
+
+Redaction, shared by both systems: recall and precision 100% (137/137 values of 8 types).
+
+Chat answers are graded by an LLM judge (the same model). A manual check of 22 graded answers agreed with it on 20 (91%); manual grades override the judge. 13 of the 30 pipeline answers were graded by hand, the other 17 only by the judge.
+
+### What came from better labels and what from fixes
+
+After the first run we reviewed disputed gold labels against the contract texts (some clauses fall into two risk categories; unequal termination can be shown by either of two paired clauses) and made two fixes: several risk categories per clause, and complete chat answers. To separate the effects, the old pipeline responses were re-scored against the new labels:
+
+| Pipeline metric | Old answers, old labels | Old answers, new labels | New answers, new labels |
+|---|---|---|---|
+| Risk precision | 87% | 93% | 98% |
+| Risk recall | 95% | 96% | 96% |
+| Correct severity | 93% | 89% | 87% |
+| Fully correct chat answers | 90% | 90% | 100% |
+
+- **Precision:** about 6 points came from the labels (the baseline gained 5 the same way) and about 5 from the fix.
+- **Recall:** the gain is entirely from the labels.
+- **Chat:** the gain is from the fix; chat reference answers did not change.
+- **Severity got worse (93% → 87%).** Mostly newly matched pairs where the label says medium and the model says high; the rest comes from new responses, probably because the model takes the most severe of several categories.
+
+## Limitations
+
+- **Synthetic data only.** Redaction was developed and measured on the same synthetic contracts. On real documents (grammatical cases, initials, other formats) it is likely to do worse.
+- The fixes and the refusal threshold were tuned on the evaluation set itself, so results on new documents may be lower.
+- **Durations and periodic dates** ("6 months", "first day of each month") are sometimes not extracted.
+- **Hidden fees** are sometimes missed.
+- Silent acceptance clauses may be flagged as vague wording.
+- The evaluation used `gemini-3.5-flash-lite` because of free-tier limits (5 requests per minute and 20 per day for `gemini-3.8-flash`), so numbers for the default model are unknown.
+- Similarity of answerable and unanswerable questions overlaps, so most refusals rely on the model itself.
+- Single local user, no authentication; not intended for public deployment.
+
+## Libraries
+
+**Backend:** FastAPI, Uvicorn, python-multipart, python-dotenv, pdfplumber, python-docx, Natasha, google-genai, NumPy, SQLite (standard library), pytest, httpx, fpdf2.
+
+**Frontend:** React, Vite, TypeScript, Tailwind CSS, shadcn/ui (Radix UI), lucide-react, TanStack Query, openapi-typescript, Vitest, Testing Library, Playwright.
+
+## Project documents
+
+[PLAN.md](PLAN.md) (plan), [DECISIONS.md](DECISIONS.md) (decisions and agent mistakes), [docs/ui-reference.html](docs/ui-reference.html) (design reference).

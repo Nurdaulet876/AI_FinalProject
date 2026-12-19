@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 
 import { useAsk, useChat, type ChatMessage } from "@/api/client";
 import { ClauseRef, type Jump } from "@/components/ClauseRef";
+import { ErrorState } from "@/components/ErrorState";
 import { GroundingBadge } from "@/components/GroundingBadge";
 import { Button } from "@/components/ui/button";
 import { loadChatMapping, unmask, type Mapping } from "@/lib/unmask";
@@ -52,12 +53,13 @@ export function ChatTab({ documentId, mapping, sample, onJump }: Props) {
     event.preventDefault();
     send(input);
   };
-  const error = ask.error ?? history.error;
+  const error = ask.error;
 
   return (
     <div className="flex h-[calc(100vh-380px)] min-h-[390px] flex-col">
       <div ref={log} role="log" className="flex flex-1 flex-col gap-2.5 overflow-auto px-0.5 pt-1 pb-2.5">
-        {messages.length === 0 && !ask.isPending && !history.isLoading && (
+        {history.isError && <ErrorState message={history.error.message} onRetry={() => void history.refetch()} />}
+        {messages.length === 0 && !ask.isPending && !history.isLoading && !history.isError && (
           <div className="m-auto max-w-80 text-center text-[13px] text-ink3">
             <span className="bg-grad mx-auto mb-2.5 grid size-11 place-items-center rounded-xl text-white">
               <Sparkles className="size-5" />

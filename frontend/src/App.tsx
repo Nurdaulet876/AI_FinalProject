@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApiError, useDeleteDocument, useDocument, useDocuments, useUpload } from "@/api/client";
 import { DocumentPage } from "@/components/DocumentPage";
+import { ErrorState } from "@/components/ErrorState";
 import { Hero } from "@/components/Hero";
 import { ProcessingScreen } from "@/components/ProcessingScreen";
 import { TopBar } from "@/components/TopBar";
@@ -87,6 +88,9 @@ export default function App() {
         onToggleTheme={() => window.document.documentElement.classList.toggle("dark")}
       />
       <main className="mx-auto max-w-[1400px] px-7 max-sm:px-4">
+        {view.kind === "hero" && list.isError && (
+          <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
+        )}
         {view.kind === "hero" && <Hero consent={consent} onConsentChange={setConsent} onFile={start} />}
         {view.kind === "processing" && <ProcessingScreen name={view.name} />}
         {view.kind === "document" &&
@@ -97,8 +101,10 @@ export default function App() {
               deleting={remove.isPending}
               onDelete={() => deleteCurrent(current.data.id)}
             />
+          ) : current.error ? (
+            <ErrorState message={current.error.message} onRetry={() => void current.refetch()} />
           ) : (
-            <p className="py-20 text-center text-ink3">{current.error ? current.error.message : "Загружаю документ…"}</p>
+            <p className="py-20 text-center text-ink3">Загружаю документ…</p>
           ))}
       </main>
       {toast && (

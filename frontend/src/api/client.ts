@@ -11,6 +11,7 @@ export type Risk = Schemas["Risk"];
 export type DocumentSummary = Schemas["DocumentSummary"];
 export type DocumentDetail = Schemas["DocumentDetail"];
 export type ChatMessage = Schemas["ChatMessage"];
+export type EvalReport = Schemas["EvalReport"];
 type ChatResponse = Schemas["ChatResponse"];
 type UploadResponse = Schemas["UploadResponse"];
 
@@ -48,6 +49,13 @@ export function useDocuments() {
   return useQuery({
     queryKey: keys.list,
     queryFn: async () => (await request("/documents")).json() as Promise<DocumentSummary[]>,
+  });
+}
+
+export function useEvalReport() {
+  return useQuery({
+    queryKey: ["eval"],
+    queryFn: async () => (await request("/eval/latest")).json() as Promise<EvalReport>,
   });
 }
 
