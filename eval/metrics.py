@@ -173,22 +173,49 @@ def score_fields(gold: dict, predicted: dict) -> dict:
     }
 
 
+def categories(risk: dict) -> set[str]:
+    """`categories` или прежнее `category`; в gold и у baseline это строка или список."""
+    value = risk.get("categories", risk.get("category"))
+    values = [value] if isinstance(value, str) else value if isinstance(value, list) else []
+    return {item for item in values if isinstance(item, str)}
+
+
+def clause_ids(risk: dict) -> list[str]:
+    """Допустимые пункты эталонного риска: строка или список (у парных рисков)."""
+    value = risk["clause_id"]
+    return value if isinstance(value, list) else [value]
+
+
 def score_risks(gold: list[dict], predicted: list[dict]) -> dict:
-    """Совпадение по паре (категория, пункт), каждая пара — один раз."""
+    """Совпадение по любому из пунктов эталона и хотя бы одной общей категории.
+
+    Эталонный риск засчитывается один раз. Если тот же парный риск отмечен ещё и на другом
+    допустимом пункте, эта запись не считается ни найденным, ни лишним.
+    """
     remaining = list(predicted)
     matched, missed = [], []
+    def fits(risk, item, allowed):
+        return clause_key(item.get("clause_id")) in allowed and categories(risk) & categories(item)
+
     for risk in gold:
-        key = (risk["category"], risk["clause_id"])
         for item in remaining:
-            if (item.get("category"), clause_key(item.get("clause_id"))) == key:
+            if fits(risk, item, clause_ids(risk)):
                 matched.append((risk, item))
                 remaining.remove(item)
                 break
         else:
             missed.append(risk)
+    paired = 0
+    for risk, found in matched:
+        others = set(clause_ids(risk)) - {clause_key(found.get("clause_id"))}
+        for item in list(remaining):
+            if fits(risk, item, others):
+                others.discard(clause_key(item.get("clause_id")))
+                remaining.remove(item)
+                paired += 1
     return {
         "matched": len(matched),
-        "predicted": len(predicted),
+        "predicted": len(predicted) - paired,
         "total": len(gold),
         "severity_ok": sum(risk["severity"] == item.get("severity") for risk, item in matched),
         "missed": missed,

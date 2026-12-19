@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from app import rag, storage
+from app import config, rag, storage
 from app.analyze import analyze_text
 from app.llm import CachedLLM, FakeLLM
 
@@ -173,3 +173,8 @@ def test_threshold_checks_the_best_clause_and_model_gets_top_k(document, monkeyp
     assert generations(llm)[0]["prompt"].count("<<") == 4
     assert "provider=fake" in caplog.text and "hits=1.2:" in caplog.text and "sent=4" in caplog.text
     assert "Депозит" not in caplog.text
+
+
+def test_default_threshold_per_provider():
+    assert config.rag_min_score("gemini") == 0.65
+    assert config.rag_min_score("fake") == 0.15

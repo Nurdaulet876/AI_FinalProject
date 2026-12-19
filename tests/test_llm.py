@@ -59,7 +59,7 @@ def test_unknown_provider_and_missing_key(monkeypatch):
 def test_fake_returns_valid_extraction():
     result = Extraction.model_validate_json(FakeLLM().generate_json(**REQUEST))
 
-    assert [(risk.category, risk.clause_id) for risk in result.risks] == [("penalty", "1.1")]
+    assert [(risk.categories, risk.clause_id) for risk in result.risks] == [(["penalty"], "1.1")]
 
 
 def test_gemini_asks_for_structured_output():

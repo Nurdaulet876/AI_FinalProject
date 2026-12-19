@@ -160,3 +160,41 @@ def test_table_has_every_metric_of_the_plan(tmp_path):
     assert expected <= set(rows)
     table = (tmp_path / "latest-fake.md").read_text(encoding="utf-8")
     assert all(f"| {rows[key]['label']} |" in table for key in expected)
+
+
+@pytest.mark.parametrize(
+    "gold_value, predicted, matched",
+    [
+        ("non_refundable", {"categories": ["unequal_termination", "non_refundable"]}, 1),
+        (["vague_term", "penalty"], {"category": "penalty"}, 1),
+        ("penalty", {"categories": ["vague_term"]}, 0),
+        ("penalty", {"categories": None}, 0),
+    ],
+    ids=["model-list", "gold-list", "no-common", "junk"],
+)
+def test_risk_matches_by_clause_and_any_category(gold_value, predicted, matched):
+    gold = [{"category": gold_value, "severity": "high", "clause_id": "5.1"}]
+
+    result = metrics.score_risks(gold, [{**predicted, "clause_id": "5.1", "severity": "high"}])
+
+    assert result["matched"] == matched
+
+
+@pytest.mark.parametrize(
+    "found, matched, predicted",
+    [
+        (["5.1"], 1, 1),
+        (["5.2"], 1, 1),
+        (["5.1", "5.2"], 1, 1),
+        (["5.2", "5.2"], 1, 2),
+        (["5.3"], 0, 1),
+    ],
+    ids=["first", "second", "both-sides", "duplicate-is-false", "other-clause"],
+)
+def test_paired_risk_accepts_any_listed_clause(found, matched, predicted):
+    gold = [{"category": "unequal_termination", "severity": "high", "clause_id": ["5.1", "5.2"]}]
+    items = [{"categories": ["unequal_termination"], "severity": "high", "clause_id": c} for c in found]
+
+    result = metrics.score_risks(gold, items)
+
+    assert (result["matched"], result["predicted"], result["total"]) == (matched, predicted, 1)

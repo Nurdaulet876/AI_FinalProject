@@ -90,3 +90,23 @@ def test_cli_prints_analysis_without_personal_data(capsys):
 def test_cli_reports_unreadable_file(name, tmp_path, capsys):
     assert main([str(tmp_path / name)]) == 2
     assert capsys.readouterr().err
+
+
+def test_one_clause_can_carry_several_risk_categories():
+    quote = "Исполнитель вправе отказаться в любой момент, сохранив аванс."
+    risk = {
+        "clause_id": "1.1",
+        "quote": quote,
+        "categories": ["unequal_termination", "non_refundable", "non_refundable"],
+        "severity": "high",
+        "explanation": "x",
+    }
+    empty = {key: [] for key in ("parties", "amounts", "deadlines", "obligations", "conflicts")}
+    llm = FakeLLM(response=json.dumps({**empty, "risks": [risk]}, ensure_ascii=False))
+
+    analysis = analyze_text(f"1.1 {quote}", llm).analysis
+
+    (found,) = analysis.risks
+    assert found.categories == ["unequal_termination", "non_refundable"] and found.verified
+    # Пункт считается в оценке один раз, сколько бы категорий у него ни было.
+    assert analysis.risk_score == 18

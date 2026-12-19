@@ -286,7 +286,10 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** Risk */
+        /**
+         * Risk
+         * @description Один пункт может нести несколько рисков разных категорий; severity — самая высокая.
+         */
         Risk: {
             /** Clause Id */
             clause_id: string;
@@ -297,11 +300,8 @@ export interface components {
              * @default false
              */
             verified: boolean;
-            /**
-             * Category
-             * @enum {string}
-             */
-            category: "non_refundable" | "hidden_fee" | "unilateral_change" | "unequal_termination" | "auto_renewal" | "penalty" | "vague_term";
+            /** Categories */
+            categories: ("non_refundable" | "hidden_fee" | "unilateral_change" | "unequal_termination" | "auto_renewal" | "penalty" | "vague_term")[];
             /**
              * Severity
              * @enum {string}

@@ -1,0 +1,652 @@
+{
+  "meta": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "embed_model": "gemini-embedding-2",
+    "documents": 18,
+    "questions": 38,
+    "limit": null,
+    "commit": "d6ef6d9",
+    "date": "2026-12-19T20:29:37+00:00"
+  },
+  "metrics": [
+    {
+      "key": "fields",
+      "label": "Извлечение полей",
+      "baseline": {
+        "value": 0.8983050847457628,
+        "num": 106,
+        "den": 118
+      },
+      "pipeline": {
+        "value": 0.9661016949152542,
+        "num": 114,
+        "den": 118
+      }
+    },
+    {
+      "key": "fields_amounts",
+      "label": "— суммы",
+      "baseline": {
+        "value": 0.9230769230769231,
+        "num": 36,
+        "den": 39
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 39,
+        "den": 39
+      }
+    },
+    {
+      "key": "fields_dates",
+      "label": "— даты и сроки",
+      "baseline": {
+        "value": 0.8372093023255814,
+        "num": 36,
+        "den": 43
+      },
+      "pipeline": {
+        "value": 0.9069767441860465,
+        "num": 39,
+        "den": 43
+      }
+    },
+    {
+      "key": "fields_parties",
+      "label": "— стороны",
+      "baseline": {
+        "value": 0.9444444444444444,
+        "num": 34,
+        "den": 36
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 36,
+        "den": 36
+      }
+    },
+    {
+      "key": "risk_precision",
+      "label": "Риски · precision",
+      "baseline": {
+        "value": 0.8620689655172413,
+        "num": 50,
+        "den": 58
+      },
+      "pipeline": {
+        "value": 0.8709677419354839,
+        "num": 54,
+        "den": 62
+      }
+    },
+    {
+      "key": "risk_recall",
+      "label": "Риски · recall",
+      "baseline": {
+        "value": 0.8771929824561403,
+        "num": 50,
+        "den": 57
+      },
+      "pipeline": {
+        "value": 0.9473684210526315,
+        "num": 54,
+        "den": 57
+      }
+    },
+    {
+      "key": "severity",
+      "label": "— серьёзность у найденных",
+      "baseline": {
+        "value": 0.76,
+        "num": 38,
+        "den": 50
+      },
+      "pipeline": {
+        "value": 0.9259259259259259,
+        "num": 50,
+        "den": 54
+      }
+    },
+    {
+      "key": "conflict_precision",
+      "label": "Противоречия · precision",
+      "baseline": {
+        "value": 1.0,
+        "num": 6,
+        "den": 6
+      },
+      "pipeline": {
+        "value": 0.8571428571428571,
+        "num": 6,
+        "den": 7
+      }
+    },
+    {
+      "key": "conflict_recall",
+      "label": "Противоречия · recall",
+      "baseline": {
+        "value": 1.0,
+        "num": 6,
+        "den": 6
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 6,
+        "den": 6
+      }
+    },
+    {
+      "key": "grounding",
+      "label": "Grounding: доля подтверждённых цитат",
+      "baseline": {
+        "value": 1.0,
+        "num": 234,
+        "den": 234
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 253,
+        "den": 253
+      }
+    },
+    {
+      "key": "chat_score",
+      "label": "Ответы чата (баллы из максимума)",
+      "baseline": {
+        "value": 0.8666666666666667,
+        "num": 52,
+        "den": 60
+      },
+      "pipeline": {
+        "value": 0.95,
+        "num": 57,
+        "den": 60
+      }
+    },
+    {
+      "key": "chat_correct",
+      "label": "— полностью верных (2)",
+      "baseline": {
+        "value": 0.7333333333333333,
+        "num": 22,
+        "den": 30
+      },
+      "pipeline": {
+        "value": 0.9,
+        "num": 27,
+        "den": 30
+      }
+    },
+    {
+      "key": "chat_clause",
+      "label": "Верная ссылка на пункт",
+      "baseline": {
+        "value": 1.0,
+        "num": 30,
+        "den": 30
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 30,
+        "den": 30
+      }
+    },
+    {
+      "key": "refusal",
+      "label": "Корректный отказ",
+      "baseline": {
+        "value": 1.0,
+        "num": 8,
+        "den": 8
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 8,
+        "den": 8
+      }
+    },
+    {
+      "key": "false_refusal",
+      "label": "Ложные отказы (меньше — лучше)",
+      "baseline": {
+        "value": 0.0,
+        "num": 0,
+        "den": 30
+      },
+      "pipeline": {
+        "value": 0.0,
+        "num": 0,
+        "den": 30
+      }
+    },
+    {
+      "key": "pii_recall_all",
+      "label": "Обезличивание · recall",
+      "baseline": {
+        "value": 1.0,
+        "num": 137,
+        "den": 137
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 137,
+        "den": 137
+      }
+    },
+    {
+      "key": "pii_recall_address",
+      "label": "Обезличивание · recall — address",
+      "baseline": {
+        "value": 1.0,
+        "num": 19,
+        "den": 19
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 19,
+        "den": 19
+      }
+    },
+    {
+      "key": "pii_recall_bin",
+      "label": "Обезличивание · recall — bin",
+      "baseline": {
+        "value": 1.0,
+        "num": 7,
+        "den": 7
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 7,
+        "den": 7
+      }
+    },
+    {
+      "key": "pii_recall_email",
+      "label": "Обезличивание · recall — email",
+      "baseline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      }
+    },
+    {
+      "key": "pii_recall_iban",
+      "label": "Обезличивание · recall — iban",
+      "baseline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      }
+    },
+    {
+      "key": "pii_recall_id_doc",
+      "label": "Обезличивание · recall — id_doc",
+      "baseline": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2
+      }
+    },
+    {
+      "key": "pii_recall_iin",
+      "label": "Обезличивание · recall — iin",
+      "baseline": {
+        "value": 1.0,
+        "num": 26,
+        "den": 26
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 26,
+        "den": 26
+      }
+    },
+    {
+      "key": "pii_recall_name",
+      "label": "Обезличивание · recall — name",
+      "baseline": {
+        "value": 1.0,
+        "num": 29,
+        "den": 29
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 29,
+        "den": 29
+      }
+    },
+    {
+      "key": "pii_recall_phone",
+      "label": "Обезличивание · recall — phone",
+      "baseline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      }
+    },
+    {
+      "key": "pii_precision_all",
+      "label": "Обезличивание · precision",
+      "baseline": {
+        "value": 1.0,
+        "num": 137,
+        "den": 137
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 137,
+        "den": 137
+      }
+    },
+    {
+      "key": "pii_precision_address",
+      "label": "Обезличивание · precision — address",
+      "baseline": {
+        "value": 1.0,
+        "num": 19,
+        "den": 19
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 19,
+        "den": 19
+      }
+    },
+    {
+      "key": "pii_precision_bin",
+      "label": "Обезличивание · precision — bin",
+      "baseline": {
+        "value": 1.0,
+        "num": 7,
+        "den": 7
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 7,
+        "den": 7
+      }
+    },
+    {
+      "key": "pii_precision_email",
+      "label": "Обезличивание · precision — email",
+      "baseline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      }
+    },
+    {
+      "key": "pii_precision_iban",
+      "label": "Обезличивание · precision — iban",
+      "baseline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      }
+    },
+    {
+      "key": "pii_precision_id_doc",
+      "label": "Обезличивание · precision — id_doc",
+      "baseline": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 2,
+        "den": 2
+      }
+    },
+    {
+      "key": "pii_precision_iin",
+      "label": "Обезличивание · precision — iin",
+      "baseline": {
+        "value": 1.0,
+        "num": 26,
+        "den": 26
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 26,
+        "den": 26
+      }
+    },
+    {
+      "key": "pii_precision_name",
+      "label": "Обезличивание · precision — name",
+      "baseline": {
+        "value": 1.0,
+        "num": 29,
+        "den": 29
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 29,
+        "den": 29
+      }
+    },
+    {
+      "key": "pii_precision_phone",
+      "label": "Обезличивание · precision — phone",
+      "baseline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      },
+      "pipeline": {
+        "value": 1.0,
+        "num": 18,
+        "den": 18
+      }
+    }
+  ],
+  "pii": {
+    "address": {
+      "found": 19,
+      "total": 19,
+      "correct": 19,
+      "predicted": 19,
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "bin": {
+      "found": 7,
+      "total": 7,
+      "correct": 7,
+      "predicted": 7,
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "email": {
+      "found": 18,
+      "total": 18,
+      "correct": 18,
+      "predicted": 18,
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "iban": {
+      "found": 18,
+      "total": 18,
+      "correct": 18,
+      "predicted": 18,
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "id_doc": {
+      "found": 2,
+      "total": 2,
+      "correct": 2,
+      "predicted": 2,
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "iin": {
+      "found": 26,
+      "total": 26,
+      "correct": 26,
+      "predicted": 26,
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "name": {
+      "found": 29,
+      "total": 29,
+      "correct": 29,
+      "predicted": 29,
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "phone": {
+      "found": 18,
+      "total": 18,
+      "correct": 18,
+      "predicted": 18,
+      "recall": 1.0,
+      "precision": 1.0
+    }
+  },
+  "judge": {
+    "file": "judge_review.csv",
+    "checked": 14,
+    "agreed": 12,
+    "agreement": 0.8571428571428571
+  },
+  "retrieval": {
+    "hit_at_k": 1.0,
+    "best_score": {
+      "answerable": {
+        "min": 0.710292398929596,
+        "median": 0.8145335018634796,
+        "max": 0.9054015278816223
+      },
+      "unanswerable": {
+        "min": 0.6326264142990112,
+        "median": 0.6865496635437012,
+        "max": 0.7187281847000122
+      }
+    }
+  },
+  "errors": [
+    {
+      "doc": "rent_05.txt",
+      "system": "baseline",
+      "error": "ответ не разобран как JSON"
+    }
+  ],
+  "worst": [
+    {
+      "kind": "missed_med",
+      "title": "пропущен средний риск",
+      "doc": "invoice_01.txt",
+      "clause_id": "3.3",
+      "expected": "vague_term",
+      "got": "не найден"
+    },
+    {
+      "kind": "missed_med",
+      "title": "пропущен средний риск",
+      "doc": "invoice_03.docx",
+      "clause_id": "2.3",
+      "expected": "hidden_fee",
+      "got": "не найден"
+    },
+    {
+      "kind": "missed_med",
+      "title": "пропущен средний риск",
+      "doc": "service_04.txt",
+      "clause_id": "2.4",
+      "expected": "hidden_fee",
+      "got": "не найден"
+    },
+    {
+      "kind": "partial_answer",
+      "title": "ответ верен частично",
+      "doc": "rent_03.txt",
+      "clause_id": "4.1",
+      "expected": "Какой штраф за просрочку аренды более трёх дней? → 100 000 тенге и пеня 0,5% за каждый день",
+      "got": "При просрочке платежа более 3 дней Арендатор уплачивает штраф 100 000 тенге. [пункты: 4.1]"
+    },
+    {
+      "kind": "partial_answer",
+      "title": "ответ верен частично",
+      "doc": "service_04.txt",
+      "clause_id": "2.3",
+      "expected": "Как оператор может поменять тариф? → Опубликовав новые условия на сайте; продолжение пользования означает согласие",
+      "got": "Оператор вправе изменить тариф, опубликовав новые условия на своём сайте. [пункты: 2.3]"
+    },
+    {
+      "kind": "partial_answer",
+      "title": "ответ верен частично",
+      "doc": "invoice_06.pdf",
+      "clause_id": "3.2",
+      "expected": "Does the licence renew automatically? → Yes, every year at the price then set by the Vendor",
+      "got": "Yes, the licence renews automatically every year. [пункты: 3.2]"
+    },
+    {
+      "kind": "false_risk",
+      "title": "лишний риск",
+      "doc": "invoice_01.txt",
+      "clause_id": "3.3",
+      "expected": "риска нет в эталоне",
+      "got": "unilateral_change: Поставка осуществляется ориентировочно в течение месяца, срок может быть изменён Поставщиком."
+    },
+    {
+      "kind": "false_risk",
+      "title": "лишний риск",
+      "doc": "invoice_05.txt",
+      "clause_id": "3.3",
+      "expected": "риска нет в эталоне",
+      "got": "non_refundable: Equipment deposit of 50,000 KZT may be retained at the discretion of the Supplier."
+    },
+    {
+      "kind": "false_risk",
+      "title": "лишний риск",
+      "doc": "invoice_06.pdf",
+      "clause_id": "3.2",
+      "expected": "риска нет в эталоне",
+      "got": "unilateral_change: The licence renews automatically every year at the price then set by the Vendor."
+    },
+    {
+      "kind": "missed_field",
+      "title": "не извлечено поле",
+      "doc": "invoice_03.docx",
+      "clause_id": "2.1",
+      "expected": "dates: 3 месяца",
+      "got": "не найдено"
+    }
+  ]
+}

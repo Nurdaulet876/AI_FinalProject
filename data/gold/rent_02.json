@@ -64,7 +64,7 @@
     {
       "category": "unequal_termination",
       "severity": "high",
-      "clause_id": "5.1"
+      "clause_id": ["5.1", "5.2"]
     }
   ],
   "conflicts": [

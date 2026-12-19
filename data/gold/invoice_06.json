@@ -36,7 +36,7 @@
   ],
   "risks": [
     {
-      "category": "auto_renewal",
+      "category": ["auto_renewal", "unilateral_change"],
       "severity": "med",
       "clause_id": "3.2"
     },

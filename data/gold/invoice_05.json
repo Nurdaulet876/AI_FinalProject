@@ -59,7 +59,7 @@
       "clause_id": "3.2"
     },
     {
-      "category": "vague_term",
+      "category": ["non_refundable", "vague_term"],
       "severity": "med",
       "clause_id": "3.3"
     }

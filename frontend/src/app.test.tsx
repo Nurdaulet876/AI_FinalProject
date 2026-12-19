@@ -34,7 +34,7 @@ describe("вкладка рисков", () => {
     clause_id: "1",
     quote: "цитата",
     verified: true,
-    category: "penalty",
+    categories: ["penalty"],
     severity: "high",
     explanation: "",
     ...over,

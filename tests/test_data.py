@@ -20,6 +20,18 @@ CATEGORIES = {
 REQUIRED_PII = {"name", "iin", "phone", "email", "iban", "address"}
 
 
+def categories(risk):
+    """В gold `category` — строка или список, если у пункта несколько рисков."""
+    value = risk["category"]
+    return set(value) if isinstance(value, list) else {value}
+
+
+def clause_list(item):
+    """`clause_id` риска в gold — строка или список допустимых пунктов."""
+    value = item["clause_id"]
+    return value if isinstance(value, list) else [value]
+
+
 def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -39,23 +51,20 @@ def test_dataset_size():
 
     assert len(GOLD) == 18
     assert docs == {load(p)["file"] for p in GOLD}
-    assert {r["category"] for p in GOLD for r in load(p)["risks"]} == CATEGORIES
+    assert set().union(*(categories(r) for p in GOLD for r in load(p)["risks"])) == CATEGORIES
 
 
 @pytest.mark.parametrize("path", GOLD, ids=lambda p: p.stem)
 def test_gold_references_existing_clauses(path):
     gold = load(path)
     ids = set(clauses(gold["file"]))
-    referenced = [
-        item["clause_id"]
-        for key in ("parties", "amounts", "deadlines", "risks")
-        for item in gold[key]
-    ]
+    referenced = [item["clause_id"] for key in ("parties", "amounts", "deadlines") for item in gold[key]]
+    referenced += [clause_id for item in gold["risks"] for clause_id in clause_list(item)]
     referenced += [clause_id for item in gold["conflicts"] for clause_id in item["clause_ids"]]
 
     assert set(referenced) <= ids
     assert 2 <= len(gold["risks"]) <= 4
-    assert all(r["category"] in CATEGORIES for r in gold["risks"])
+    assert all(categories(r) and categories(r) <= CATEGORIES for r in gold["risks"])
     assert all(r["severity"] in {"high", "med"} for r in gold["risks"])
 
 

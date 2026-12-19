@@ -1,6 +1,6 @@
 import type { Analysis, Clause, Risk } from "@/api/client";
 
-export const CATEGORY_TITLES: Record<Risk["category"], string> = {
+export const CATEGORY_TITLES: Record<Risk["categories"][number], string> = {
   non_refundable: "Невозвратный платёж",
   hidden_fee: "Дополнительный платёж",
   unilateral_change: "Одностороннее изменение условий",
@@ -43,6 +43,6 @@ export function summarize(a: Analysis): string {
   }
   const titles = [...a.risks]
     .sort((x, y) => Number(y.severity === "high") - Number(x.severity === "high"))
-    .map((risk) => CATEGORY_TITLES[risk.category].toLowerCase());
+    .flatMap((risk) => risk.categories.map((category) => CATEGORY_TITLES[category].toLowerCase()));
   return `На что обратить внимание: ${[...new Set(titles)].join(", ")}.`;
 }

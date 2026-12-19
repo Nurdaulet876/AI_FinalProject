@@ -52,7 +52,7 @@
       "clause_id": "3.3"
     },
     {
-      "category": "vague_term",
+      "category": ["penalty", "vague_term"],
       "severity": "med",
       "clause_id": "4.3"
     }

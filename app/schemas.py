@@ -6,7 +6,7 @@
 
 from typing import Literal, get_args
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
 
 RiskCategory = Literal[
     "non_refundable",
@@ -68,9 +68,24 @@ class Obligation(Grounded):
 
 
 class Risk(Grounded):
-    category: RiskCategory
+    """Один пункт может нести несколько рисков разных категорий; severity — самая высокая."""
+
+    categories: list[RiskCategory] = Field(min_length=1)
     severity: Severity
     explanation: str
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_single_category(cls, data):
+        # Анализы, сохранённые в базе до появления списка.
+        if isinstance(data, dict) and "category" in data and "categories" not in data:
+            data = {**data, "categories": [data["category"]]}
+        return data
+
+    @field_validator("categories")
+    @classmethod
+    def _without_repeats(cls, value):
+        return list(dict.fromkeys(value))
 
 
 class Conflict(Grounded):

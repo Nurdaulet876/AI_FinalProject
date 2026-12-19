@@ -6,8 +6,8 @@
     "documents": 18,
     "questions": 38,
     "limit": null,
-    "commit": "d6ef6d9",
-    "date": "2026-12-19T20:29:37+00:00"
+    "commit": "c28360f",
+    "date": "2026-12-19T21:17:15+00:00"
   },
   "metrics": [
     {
@@ -70,27 +70,27 @@
       "key": "risk_precision",
       "label": "Риски · precision",
       "baseline": {
-        "value": 0.8620689655172413,
-        "num": 50,
-        "den": 58
+        "value": 0.9107142857142857,
+        "num": 51,
+        "den": 56
       },
       "pipeline": {
-        "value": 0.8709677419354839,
-        "num": 54,
-        "den": 62
+        "value": 0.9821428571428571,
+        "num": 55,
+        "den": 56
       }
     },
     {
       "key": "risk_recall",
       "label": "Риски · recall",
       "baseline": {
-        "value": 0.8771929824561403,
-        "num": 50,
+        "value": 0.8947368421052632,
+        "num": 51,
         "den": 57
       },
       "pipeline": {
-        "value": 0.9473684210526315,
-        "num": 54,
+        "value": 0.9649122807017544,
+        "num": 55,
         "den": 57
       }
     },
@@ -98,14 +98,14 @@
       "key": "severity",
       "label": "— серьёзность у найденных",
       "baseline": {
-        "value": 0.76,
-        "num": 38,
-        "den": 50
+        "value": 0.7254901960784313,
+        "num": 37,
+        "den": 51
       },
       "pipeline": {
-        "value": 0.9259259259259259,
-        "num": 50,
-        "den": 54
+        "value": 0.8727272727272727,
+        "num": 48,
+        "den": 55
       }
     },
     {
@@ -146,8 +146,8 @@
       },
       "pipeline": {
         "value": 1.0,
-        "num": 253,
-        "den": 253
+        "num": 254,
+        "den": 254
       }
     },
     {
@@ -159,8 +159,8 @@
         "den": 60
       },
       "pipeline": {
-        "value": 0.95,
-        "num": 57,
+        "value": 1.0,
+        "num": 60,
         "den": 60
       }
     },
@@ -173,8 +173,8 @@
         "den": 30
       },
       "pipeline": {
-        "value": 0.9,
-        "num": 27,
+        "value": 1.0,
+        "num": 30,
         "den": 30
       }
     },
@@ -541,9 +541,9 @@
   },
   "judge": {
     "file": "judge_review.csv",
-    "checked": 14,
-    "agreed": 12,
-    "agreement": 0.8571428571428571
+    "checked": 22,
+    "agreed": 20,
+    "agreement": 0.9090909090909091
   },
   "retrieval": {
     "hit_at_k": 1.0,
@@ -571,15 +571,7 @@
     {
       "kind": "missed_med",
       "title": "пропущен средний риск",
-      "doc": "invoice_01.txt",
-      "clause_id": "3.3",
-      "expected": "vague_term",
-      "got": "не найден"
-    },
-    {
-      "kind": "missed_med",
-      "title": "пропущен средний риск",
-      "doc": "invoice_03.docx",
+      "doc": "invoice_02.pdf",
       "clause_id": "2.3",
       "expected": "hidden_fee",
       "got": "не найден"
@@ -593,59 +585,43 @@
       "got": "не найден"
     },
     {
-      "kind": "partial_answer",
-      "title": "ответ верен частично",
-      "doc": "rent_03.txt",
+      "kind": "false_risk",
+      "title": "лишний риск",
+      "doc": "service_01.txt",
       "clause_id": "4.1",
-      "expected": "Какой штраф за просрочку аренды более трёх дней? → 100 000 тенге и пеня 0,5% за каждый день",
-      "got": "При просрочке платежа более 3 дней Арендатор уплачивает штраф 100 000 тенге. [пункты: 4.1]"
-    },
-    {
-      "kind": "partial_answer",
-      "title": "ответ верен частично",
-      "doc": "service_04.txt",
-      "clause_id": "2.3",
-      "expected": "Как оператор может поменять тариф? → Опубликовав новые условия на сайте; продолжение пользования означает согласие",
-      "got": "Оператор вправе изменить тариф, опубликовав новые условия на своём сайте. [пункты: 2.3]"
-    },
-    {
-      "kind": "partial_answer",
-      "title": "ответ верен частично",
-      "doc": "invoice_06.pdf",
-      "clause_id": "3.2",
-      "expected": "Does the licence renew automatically? → Yes, every year at the price then set by the Vendor",
-      "got": "Yes, the licence renews automatically every year. [пункты: 3.2]"
-    },
-    {
-      "kind": "false_risk",
-      "title": "лишний риск",
-      "doc": "invoice_01.txt",
-      "clause_id": "3.3",
       "expected": "риска нет в эталоне",
-      "got": "unilateral_change: Поставка осуществляется ориентировочно в течение месяца, срок может быть изменён Поставщиком."
-    },
-    {
-      "kind": "false_risk",
-      "title": "лишний риск",
-      "doc": "invoice_05.txt",
-      "clause_id": "3.3",
-      "expected": "риска нет в эталоне",
-      "got": "non_refundable: Equipment deposit of 50,000 KZT may be retained at the discretion of the Supplier."
-    },
-    {
-      "kind": "false_risk",
-      "title": "лишний риск",
-      "doc": "invoice_06.pdf",
-      "clause_id": "3.2",
-      "expected": "риска нет в эталоне",
-      "got": "unilateral_change: The licence renews automatically every year at the price then set by the Vendor."
+      "got": "vague_term: Заказчик подписывает акт в течение 2 дней. При отсутствии возражений в этот срок работы считаются принятыми."
     },
     {
       "kind": "missed_field",
       "title": "не извлечено поле",
-      "doc": "invoice_03.docx",
+      "doc": "rent_06.docx",
       "clause_id": "2.1",
-      "expected": "dates: 3 месяца",
+      "expected": "dates: 6 months",
+      "got": "не найдено"
+    },
+    {
+      "kind": "missed_field",
+      "title": "не извлечено поле",
+      "doc": "rent_06.docx",
+      "clause_id": "2.2",
+      "expected": "dates: first day of each month",
+      "got": "не найдено"
+    },
+    {
+      "kind": "missed_field",
+      "title": "не извлечено поле",
+      "doc": "service_01.txt",
+      "clause_id": "5.1",
+      "expected": "dates: 6 месяцев",
+      "got": "не найдено"
+    },
+    {
+      "kind": "missed_field",
+      "title": "не извлечено поле",
+      "doc": "service_05.pdf",
+      "clause_id": "2.1",
+      "expected": "dates: 4 months",
       "got": "не найдено"
     }
   ]

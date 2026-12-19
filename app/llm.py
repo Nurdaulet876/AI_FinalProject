@@ -358,7 +358,7 @@ def _fake_extraction(prompt: str) -> str:
             for category, severity, pattern in _FAKE_RISKS:
                 if re.search(pattern, line, re.IGNORECASE):
                     result["risks"].append(
-                        {**source, "category": category, "severity": severity, "explanation": line}
+                        {**source, "categories": [category], "severity": severity, "explanation": line}
                     )
     return json.dumps(result, ensure_ascii=False)
 

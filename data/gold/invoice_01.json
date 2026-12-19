@@ -53,7 +53,7 @@
       "clause_id": "3.2"
     },
     {
-      "category": "vague_term",
+      "category": ["vague_term", "unilateral_change"],
       "severity": "med",
       "clause_id": "3.3"
     },

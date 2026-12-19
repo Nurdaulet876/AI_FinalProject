@@ -47,3 +47,7 @@ def test_llm_schema_is_flat_and_has_no_service_fields():
     conflict = schema["properties"]["conflicts"]["items"]
     assert {"clause_id", "quote", "other_clause_id", "other_quote"} <= set(conflict["required"])
     assert set(schema["required"]) == set(schema["properties"])
+
+
+def test_stored_single_category_is_read_as_a_list():
+    assert Risk.model_validate(risk(category="penalty")).categories == ["penalty"]

@@ -30,7 +30,7 @@ import numpy as np  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 from pydantic import BaseModel, ValidationError  # noqa: E402
 
-from app import rag, storage  # noqa: E402
+from app import config, rag, storage  # noqa: E402
 from app.analyze import AnalysisError, analyze_text  # noqa: E402
 from app.extract import extract_text  # noqa: E402
 from app.grounding import quote_in_clause  # noqa: E402
@@ -199,7 +199,7 @@ def retrieval(stored: storage.Document, question: str, llm: LLM) -> tuple[list[s
     """Что нашёл поиск: для настройки RAG_MIN_SCORE. Эмбеддинг вопроса берётся из кэша."""
     clauses, matrix = rag.ensure_index(stored, llm)
     query = np.asarray(llm.embed([question], "query")[0], dtype=np.float32)
-    hits = rag.search(query, matrix, int(os.environ.get("RAG_TOP_K") or rag.DEFAULT_TOP_K))
+    hits = rag.search(query, matrix, config.rag_top_k())
     return [clauses[i].clause_id for i, _ in hits], hits[0][1] if hits else 0.0
 
 
@@ -433,6 +433,10 @@ _KINDS = {
 }
 
 
+def _categories(risk: dict) -> str:
+    return ", ".join(sorted(metrics.categories(risk)))
+
+
 def failures(documents: list[dict], rows: list[dict]) -> list[dict]:
     """Ошибки пайплайна. Тексты — только с метками."""
     found = []
@@ -449,9 +453,9 @@ def failures(documents: list[dict], rows: list[dict]) -> list[dict]:
             add("leak", name, None, f"скрыть значение типа {kind}", f"осталось в тексте (строка {line})")
         risks = d["systems"]["pipeline"]["risks"]
         for risk in risks["missed"]:
-            add(f"missed_{risk['severity']}", name, risk["clause_id"], risk["category"], "не найден")
+            add(f"missed_{risk['severity']}", name, ", ".join(metrics.clause_ids(risk)), _categories(risk), "не найден")
         for item in risks["false"]:
-            add("false_risk", name, item["clause_id"], "риска нет в эталоне", f"{item['category']}: {item['quote']}")
+            add("false_risk", name, item["clause_id"], "риска нет в эталоне", f"{_categories(item)}: {item.get('quote')}")
         for kind, item in d["systems"]["pipeline"]["fields"]["missed"]:
             expected = item.get("value", item.get("name"))
             add("missed_field", name, item["clause_id"], f"{kind}: {hide(str(expected), mapping)}", "не найдено")

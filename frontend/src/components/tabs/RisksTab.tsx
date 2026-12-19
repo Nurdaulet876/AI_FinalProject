@@ -47,7 +47,7 @@ export function RisksTab({ risks, mapping, onJump }: { risks: Risk[]; mapping: M
               >
                 {high ? "высокий" : "средний"}
               </span>
-              <span className="font-semibold">{CATEGORY_TITLES[risk.category]}</span>
+              <span className="font-semibold">{risk.categories.map((category) => CATEGORY_TITLES[category]).join(" · ")}</span>
               <span className="ml-auto">
                 <GroundingBadge ok={risk.verified} />
               </span>
