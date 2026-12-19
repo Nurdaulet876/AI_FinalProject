@@ -1,0 +1,406 @@
+// Сгенерировано `npm run gen:api`. Не редактировать вручную.
+
+export interface paths {
+    "/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Documents */
+        get: operations["list_documents_documents_get"];
+        put?: never;
+        /** Upload Document */
+        post: operations["upload_document_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Document */
+        get: operations["get_document_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Document */
+        delete: operations["delete_document_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        /** Amount */
+        Amount: {
+            /** Clause Id */
+            clause_id: string;
+            /** Quote */
+            quote: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number | null;
+            /** Currency */
+            currency: string | null;
+        };
+        /** Analysis */
+        Analysis: {
+            /** Parties */
+            parties: components["schemas"]["Party"][];
+            /** Amounts */
+            amounts: components["schemas"]["Amount"][];
+            /** Deadlines */
+            deadlines: components["schemas"]["Deadline"][];
+            /** Obligations */
+            obligations: components["schemas"]["Obligation"][];
+            /** Risks */
+            risks: components["schemas"]["Risk"][];
+            /** Conflicts */
+            conflicts: components["schemas"]["Conflict"][];
+            /** Risk Score */
+            readonly risk_score: number;
+            /**
+             * Grounded Ratio
+             * @description Доля элементов с подтверждённой цитатой; None, если элементов нет.
+             */
+            readonly grounded_ratio: number | null;
+        };
+        /** Body_upload_document_documents_post */
+        Body_upload_document_documents_post: {
+            /** File */
+            file?: string | null;
+            /**
+             * Consent
+             * @default
+             */
+            consent: string;
+        };
+        /** ClauseOut */
+        ClauseOut: {
+            /** Clause Id */
+            clause_id: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * Conflict
+         * @description Противоречие между двумя пунктами: подтверждены должны быть обе цитаты.
+         */
+        Conflict: {
+            /** Clause Id */
+            clause_id: string;
+            /** Quote */
+            quote: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /** Description */
+            description: string;
+            /** Other Clause Id */
+            other_clause_id: string;
+            /** Other Quote */
+            other_quote: string;
+            /**
+             * Other Verified
+             * @default false
+             */
+            other_verified: boolean;
+        };
+        /** Deadline */
+        Deadline: {
+            /** Clause Id */
+            clause_id: string;
+            /** Quote */
+            quote: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** DocumentDetail */
+        DocumentDetail: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Risk Score */
+            risk_score: number;
+            /** Clauses */
+            clauses: components["schemas"]["ClauseOut"][];
+            analysis: components["schemas"]["Analysis"];
+        };
+        /** DocumentSummary */
+        DocumentSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Risk Score */
+            risk_score: number;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Obligation */
+        Obligation: {
+            /** Clause Id */
+            clause_id: string;
+            /** Quote */
+            quote: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /** Party */
+            party: string;
+            /** Description */
+            description: string;
+        };
+        /** Party */
+        Party: {
+            /** Clause Id */
+            clause_id: string;
+            /** Quote */
+            quote: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /** Role */
+            role: string;
+            /** Name */
+            name: string;
+        };
+        /** Risk */
+        Risk: {
+            /** Clause Id */
+            clause_id: string;
+            /** Quote */
+            quote: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "non_refundable" | "hidden_fee" | "unilateral_change" | "unequal_termination" | "auto_renewal" | "penalty" | "vague_term";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "high" | "med";
+            /** Explanation */
+            explanation: string;
+        };
+        /** UploadResponse */
+        UploadResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Risk Score */
+            risk_score: number;
+            /** Clauses */
+            clauses: components["schemas"]["ClauseOut"][];
+            analysis: components["schemas"]["Analysis"];
+            /** Mapping */
+            mapping: {
+                [key: string]: string;
+            };
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    list_documents_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentSummary"][];
+                };
+            };
+        };
+    };
+    upload_document_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_document_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_documents__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_document_documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+}
