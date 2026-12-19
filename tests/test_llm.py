@@ -159,3 +159,45 @@ def test_broken_cache_entry_is_replaced(tmp_path):
     next(tmp_path.iterdir()).write_text("{", encoding="utf-8")
 
     assert llm.generate_json(**REQUEST, validate=Extraction.model_validate_json) == good
+
+
+class EmbedStub:
+    def __init__(self, drop=0):
+        self.requests = []
+        self.models = self
+        self.drop = drop
+
+    def embed_content(self, *, model, contents, config=None):
+        self.requests.append((model, contents))
+        self.config = config
+        items = [SimpleNamespace(values=[1.0, 0.0]) for _ in contents]
+        return SimpleNamespace(embeddings=items[self.drop :])
+
+
+def test_gemini_embeds_each_text_separately_with_task_prefix(monkeypatch):
+    monkeypatch.delenv("GEMINI_EMBED_MODEL", raising=False)
+    client = EmbedStub()
+
+    vectors = GeminiLLM(client=client).embed(["а"] * 101, "document")
+
+    assert len(vectors) == 101
+    assert [len(contents) for _, contents in client.requests] == [100, 1]
+    model, contents = client.requests[0]
+    assert model == "gemini-embedding-2"
+    assert contents[0].parts[0].text == "title: none | text: а"
+
+
+def test_gemini_rejects_missing_embeddings():
+    with pytest.raises(LLMError):
+        GeminiLLM(client=EmbedStub(drop=1)).embed(["а", "б"], "query")
+
+
+@pytest.mark.parametrize("task, task_type", [("document", "RETRIEVAL_DOCUMENT"), ("query", "RETRIEVAL_QUERY")])
+def test_first_embedding_model_gets_task_type_instead_of_prefix(monkeypatch, task, task_type):
+    monkeypatch.setenv("GEMINI_EMBED_MODEL", "gemini-embedding-001")
+    client = EmbedStub()
+
+    GeminiLLM(client=client).embed(["а"], task)
+
+    assert client.config.task_type == task_type
+    assert client.requests[0][1][0].parts[0].text == "а"

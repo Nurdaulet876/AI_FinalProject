@@ -105,6 +105,18 @@ class Extraction(BaseModel):
         ]
 
 
+class Citation(Grounded):
+    """Источник ответа в чате."""
+
+
+class ChatAnswer(BaseModel):
+    """Ответ модели на вопрос по документу."""
+
+    found: bool
+    answer: str
+    citations: list[Citation]
+
+
 class Analysis(Extraction):
     @computed_field
     @property
@@ -120,9 +132,9 @@ class Analysis(Extraction):
         return sum(item.is_grounded for item in items) / len(items) if items else None
 
 
-def llm_json_schema() -> dict:
+def llm_json_schema(model: type[BaseModel] = Extraction) -> dict:
     """JSON Schema ответа модели: без служебных полей и с развёрнутыми `$ref`."""
-    schema = Extraction.model_json_schema()
+    schema = model.model_json_schema()
     definitions = schema.pop("$defs", {})
 
     def expand(node):

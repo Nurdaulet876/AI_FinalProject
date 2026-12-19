@@ -11,6 +11,7 @@ import { QualityTab } from "@/components/tabs/QualityTab";
 import { RisksTab } from "@/components/tabs/RisksTab";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SAMPLE_NAME } from "@/lib/sample";
 import { loadSecrets } from "@/lib/unmask";
 
 type Props = { document: DocumentDetail; deleting: boolean; onDelete: () => void };
@@ -64,8 +65,9 @@ export function DocumentPage({ document, deleting, onDelete }: Props) {
             <TabsContent value="risks">
               <RisksTab risks={analysis.risks} mapping={mapping} onJump={jump} />
             </TabsContent>
-            <TabsContent value="chat">
-              <ChatTab />
+            {/* Не размонтируется: ожидающий вопрос не теряется при переключении вкладок. */}
+            <TabsContent value="chat" forceMount className="data-[state=inactive]:hidden">
+              <ChatTab documentId={document.id} mapping={mapping} sample={secrets?.name === SAMPLE_NAME} onJump={jump} />
             </TabsContent>
             <TabsContent value="quality">
               <QualityTab />

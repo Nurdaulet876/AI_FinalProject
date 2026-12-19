@@ -6,27 +6,31 @@
 """
 
 import logging
+import os
+import sqlite3
 import tempfile
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app import storage
+from app import rag, storage
 from app.analyze import AnalysisError, analyze_text
 from app.extract import ExtractionError, extract_text
 from app.llm import LLMError, get_llm
-from app.schemas import Analysis
+from app.schemas import Analysis, Citation
 
 # Уже заданные переменные окружения важнее значений из .env.
 load_dotenv(encoding="utf-8-sig")
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_QUESTION_CHARS = 1000
 SUPPORTED_SUFFIXES = (".pdf", ".docx", ".txt")
 
 logger = logging.getLogger("smartdocument")
@@ -59,6 +63,23 @@ class UploadResponse(DocumentDetail):
     mapping: dict[str, str]
 
 
+class ChatRequest(BaseModel):
+    question: str
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "bot"]
+    text: str
+    found: bool = True
+    citations: list[Citation] = []
+
+
+class ChatResponse(BaseModel):
+    question: str
+    reply: ChatMessage
+    mapping: dict[str, str]
+
+
 def _summary(document: storage.Document) -> dict:
     return {
         "id": document.id,
@@ -80,6 +101,8 @@ def _detail(document: storage.Document) -> dict:
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     storage.purge_expired()
+    # Переменная окружения сильнее .env: по этой строке видно, какой провайдер работает.
+    logger.info("llm provider=%s", (os.environ.get("LLM_PROVIDER") or "fake").strip().lower())
     yield
 
 
@@ -168,3 +191,54 @@ def delete_document(document_id: str):
     if not storage.delete_document(document_id):
         raise HTTPException(404, "Документ не найден")
     logger.info("deleted id=%s", document_id)
+
+
+def _require_document(document_id: str) -> storage.Document:
+    document = storage.get_document(document_id)
+    if document is None:
+        raise HTTPException(404, "Документ не найден")
+    return document
+
+
+@app.get("/documents/{document_id}/chat", response_model=list[ChatMessage])
+def get_chat(document_id: str):
+    _require_document(document_id)
+    return [{"role": role, **content} for role, content in storage.get_chat(document_id)]
+
+
+@app.post("/documents/{document_id}/chat", response_model=ChatResponse)
+def ask(document_id: str, request: ChatRequest, response: Response):
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(400, "Пустой вопрос")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise HTTPException(400, f"Вопрос длиннее {MAX_QUESTION_CHARS} символов")
+    document = _require_document(document_id)
+
+    started = time.monotonic()
+    try:
+        result = rag.answer(document, question, get_llm(cache=False))
+        reply = {
+            "text": result.text,
+            "found": result.found,
+            "citations": [citation.model_dump() for citation in result.citations],
+        }
+        storage.add_messages(document_id, [("user", {"text": result.question}), ("bot", reply)])
+    except (rag.RagError, LLMError) as error:
+        logger.warning("chat failed id=%s type=%s", document_id, type(error).__name__)
+        raise HTTPException(502, str(error)) from None
+    except sqlite3.IntegrityError:
+        # Документ удалили, пока готовился ответ.
+        raise HTTPException(404, "Документ не найден") from None
+    logger.info(
+        "chat id=%s size=%d time=%.2fs",
+        document_id,
+        len(question.encode()),
+        time.monotonic() - started,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "question": result.question,
+        "reply": {"role": "bot", **reply},
+        "mapping": result.mapping,
+    }

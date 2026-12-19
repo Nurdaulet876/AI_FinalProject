@@ -16,6 +16,17 @@ from pathlib import Path
 
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_CACHE_DIR = ".cache/llm"
+DEFAULT_EMBED_MODEL = "gemini-embedding-2"
+
+# У gemini-embedding-2 нет task_type: задача задаётся префиксом в самом тексте.
+_EMBED_PREFIXES = {
+    "document": "title: none | text: ",
+    "query": "task: question answering | query: ",
+}
+# gemini-embedding-001, наоборот, принимает тип задачи отдельным параметром.
+_EMBED_TASK_TYPES = {"document": "RETRIEVAL_DOCUMENT", "query": "RETRIEVAL_QUERY"}
+# Сколько текстов уходит в одном запросе (лимит в документации не указан).
+_EMBED_BATCH = 100
 
 _RETRY_CODES = {429, 500, 503, 504}
 _MAX_ATTEMPTS = 5
@@ -34,6 +45,11 @@ class LLMError(RuntimeError):
 class LLM(ABC):
     name = "llm"
     model = ""
+    embed_model = ""
+
+    @abstractmethod
+    def embed(self, texts: list[str], task: str) -> list[list[float]]:
+        """Вектор на каждый текст; `task` — «document» (пункт) или «query» (вопрос)."""
 
     @abstractmethod
     def generate_json(
@@ -63,24 +79,17 @@ class GeminiLLM(LLM):
         sleep: Callable[[float], None] = time.sleep,
     ):
         self.model = model or os.environ.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
+        self.embed_model = os.environ.get("GEMINI_EMBED_MODEL") or DEFAULT_EMBED_MODEL
         self._sleep = sleep
         self._client = client or _make_client()
 
-    def generate_json(self, *, system, prompt, schema, validate=None):
-        from google.genai import errors, types
+    def _call(self, request: Callable[[], object]):
+        """Запрос с паузой и повтором при временных ошибках."""
+        from google.genai import errors
 
-        config = types.GenerateContentConfig(
-            system_instruction=system,
-            temperature=0,
-            response_mime_type="application/json",
-            response_json_schema=schema,
-        )
         for attempt in range(1, _MAX_ATTEMPTS + 1):
             try:
-                response = self._client.models.generate_content(
-                    model=self.model, contents=prompt, config=config
-                )
-                break
+                return request()
             except errors.APIError as error:
                 if error.code not in _RETRY_CODES or attempt == _MAX_ATTEMPTS:
                     # from None: исходное исключение несёт тело ответа сервера.
@@ -88,6 +97,47 @@ class GeminiLLM(LLM):
                 self._sleep(_pause(error.details, attempt))
             except Exception as error:
                 raise LLMError(f"Gemini API недоступен: {type(error).__name__}") from None
+
+    def embed(self, texts, task):
+        from google.genai import types
+
+        if "gemini-embedding-001" in self.embed_model:
+            prefix = ""
+            config = types.EmbedContentConfig(task_type=_EMBED_TASK_TYPES[task])
+        else:
+            prefix, config = _EMBED_PREFIXES[task], None
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), _EMBED_BATCH):
+            # Каждый текст — отдельный Content: список строк модель склеила бы в один вектор.
+            contents = [
+                types.Content(parts=[types.Part.from_text(text=prefix + text)])
+                for text in texts[start : start + _EMBED_BATCH]
+            ]
+            response = self._call(
+                lambda: self._client.models.embed_content(
+                    model=self.embed_model, contents=contents, config=config
+                )
+            )
+            embeddings = response.embeddings or []
+            if len(embeddings) != len(contents) or not all(item.values for item in embeddings):
+                raise LLMError("Gemini вернул не все эмбеддинги")
+            vectors += [list(item.values) for item in embeddings]
+        return vectors
+
+    def generate_json(self, *, system, prompt, schema, validate=None):
+        from google.genai import types
+
+        config = types.GenerateContentConfig(
+            system_instruction=system,
+            temperature=0,
+            response_mime_type="application/json",
+            response_json_schema=schema,
+        )
+        response = self._call(
+            lambda: self._client.models.generate_content(
+                model=self.model, contents=prompt, config=config
+            )
+        )
 
         text = response.text
         if not text:
@@ -123,7 +173,26 @@ class CachedLLM(LLM):
         self.inner = inner
         self.name = inner.name
         self.model = inner.model
+        self.embed_model = inner.embed_model
         self.cache_dir = Path(cache_dir or os.environ.get("LLM_CACHE_DIR") or DEFAULT_CACHE_DIR)
+
+    def embed(self, texts, task):
+        request = json.dumps([self.name, self.embed_model, task, texts], ensure_ascii=False)
+        path = self.cache_dir / f"{hashlib.sha256(request.encode()).hexdigest()}.json"
+        if path.exists():
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except ValueError:
+                path.unlink()
+        vectors = self.inner.embed(texts, task)
+        self._write(path, json.dumps(vectors))
+        return vectors
+
+    def _write(self, path: Path, text: str) -> None:
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(path)
 
     def generate_json(self, *, system, prompt, schema, validate=None):
         request = json.dumps(
@@ -141,10 +210,7 @@ class CachedLLM(LLM):
         text = self.inner.generate_json(
             system=system, prompt=prompt, schema=schema, validate=validate
         )
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix(".tmp")
-        temporary.write_text(text, encoding="utf-8")
-        temporary.replace(path)
+        self._write(path, text)
         return text
 
 
@@ -179,14 +245,20 @@ class FakeLLM(LLM):
 
     name = "fake"
     model = "fake"
+    embed_model = "fake-hash"
 
     def __init__(self, response: str | None = None):
         self.response = response
         self.calls: list[dict] = []
 
+    def embed(self, texts, task):
+        self.calls.append({"task": task, "texts": list(texts)})
+        return [_hash_vector(text) for text in texts]
+
     def generate_json(self, *, system, prompt, schema, validate=None):
         self.calls.append({"system": system, "prompt": prompt, "schema": schema})
-        text = self.response if self.response is not None else _fake_extraction(prompt)
+        fake = _fake_chat if "found" in schema.get("properties", {}) else _fake_extraction
+        text = self.response if self.response is not None else fake(prompt)
         if validate:
             validate(text)
         return text
@@ -218,6 +290,36 @@ def _fake_extraction(prompt: str) -> str:
                         {**source, "category": category, "severity": severity, "explanation": line}
                     )
     return json.dumps(result, ensure_ascii=False)
+
+
+_FAKE_DIMENSIONS = 512
+_FAKE_STOP = frozenset(
+    "что как это для при или если можно будет могут меня мой моя его они она сколько когда "
+    "какая какие какой ли the and for what when how can".split()
+)
+
+
+def _hash_vector(text: str) -> list[float]:
+    """Мешок слов: каждое слово (первые 5 букв) по хэшу попадает в свою координату."""
+    vector = [0.0] * _FAKE_DIMENSIONS
+    for word in re.findall(r"\w+", text.lower().replace("ё", "е")):
+        if len(word) < 3 or word in _FAKE_STOP:
+            continue
+        digest = hashlib.sha256(word[:5].encode()).digest()
+        vector[int.from_bytes(digest[:4], "big") % _FAKE_DIMENSIONS] += 1.0
+    length = sum(value * value for value in vector) ** 0.5
+    return [value / length for value in vector] if length else vector
+
+
+def _fake_chat(prompt: str) -> str:
+    """Отвечает первым найденным пунктом и цитирует его первую строку."""
+    parts = _FAKE_CLAUSE.split(prompt)[1:]
+    if not parts:
+        return json.dumps({"found": False, "answer": "", "citations": []})
+    clause_id, line = parts[0], parts[1].strip().split("\n")[0]
+    answer = f"Согласно п. {clause_id}: {line}"
+    citations = [{"clause_id": clause_id, "quote": line}]
+    return json.dumps({"found": True, "answer": answer, "citations": citations}, ensure_ascii=False)
 
 
 # ───────────── Выбор провайдера ─────────────

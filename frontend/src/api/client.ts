@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { saveSecrets } from "@/lib/unmask";
+import { loadChatMapping, loadSecrets, mask, saveChatMapping, saveSecrets } from "@/lib/unmask";
 
 import type { components } from "./schema";
 
@@ -10,6 +10,8 @@ export type Clause = Schemas["ClauseOut"];
 export type Risk = Schemas["Risk"];
 export type DocumentSummary = Schemas["DocumentSummary"];
 export type DocumentDetail = Schemas["DocumentDetail"];
+export type ChatMessage = Schemas["ChatMessage"];
+type ChatResponse = Schemas["ChatResponse"];
 type UploadResponse = Schemas["UploadResponse"];
 
 export class ApiError extends Error {
@@ -39,6 +41,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 const keys = {
   list: ["documents"] as const,
   document: (id: string) => ["document", id] as const,
+  chat: (id: string) => ["chat", id] as const,
 };
 
 export function useDocuments() {
@@ -89,7 +92,32 @@ export function useDeleteDocument() {
     },
     onSuccess: (_, id) => {
       client.removeQueries({ queryKey: keys.document(id) });
+      client.removeQueries({ queryKey: keys.chat(id) });
       client.setQueryData<DocumentSummary[]>(keys.list, (list) => list?.filter((d) => d.id !== id));
     },
+  });
+}
+
+export function useChat(id: string) {
+  return useQuery({
+    queryKey: keys.chat(id),
+    queryFn: async () => (await request(`/documents/${id}/chat`)).json() as Promise<ChatMessage[]>,
+  });
+}
+
+export function useAsk(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (question: string) => {
+      const known = { ...loadSecrets(id)?.mapping, ...loadChatMapping(id) };
+      const response = await request(`/documents/${id}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: mask(question, known) }),
+      });
+      saveChatMapping(id, ((await response.json()) as ChatResponse).mapping);
+    },
+    // Ожидание, чтобы индикатор набора не погас раньше, чем появится ответ.
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.chat(id) }),
   });
 }

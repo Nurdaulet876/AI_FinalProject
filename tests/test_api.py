@@ -161,3 +161,46 @@ def test_api_does_not_use_the_disk_cache(monkeypatch):
 
     assert isinstance(get_llm(cache=False), GeminiLLM)
     assert isinstance(get_llm(), CachedLLM)
+
+
+def ask(client, document_id, question):
+    return client.post(f"/documents/{document_id}/chat", json={"question": question})
+
+
+def test_chat_answers_with_a_clause_and_keeps_history(client, environment, caplog):
+    caplog.set_level(logging.DEBUG)
+    document_id = upload(client).json()["id"]
+
+    response = ask(client, document_id, "Какая пеня в день? Мой email petr@example.com")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body["reply"]["found"]
+    assert body["reply"]["citations"][0]["clause_id"] == "1.1"
+    assert list(body["mapping"].values()) == ["petr@example.com"]
+    history = client.get(f"/documents/{document_id}/chat").json()
+    assert [message["role"] for message in history] == ["user", "bot"]
+    assert history[0]["text"] == body["question"]
+    assert b"petr@example.com" not in database(environment)
+    assert "petr@" not in caplog.text and "пеня" not in caplog.text
+
+
+@pytest.mark.parametrize("question", ["  ", "а" * 1001], ids=["empty", "too-long"])
+def test_bad_question_is_rejected(client, question):
+    document_id = upload(client).json()["id"]
+
+    assert ask(client, document_id, question).status_code == 400
+
+
+def test_chat_of_missing_document(client):
+    assert ask(client, "нет", "Пеня?").status_code == 404
+    assert client.get("/documents/нет/chat").status_code == 404
+
+
+def test_chat_model_failure_saves_nothing(client, monkeypatch):
+    document_id = upload(client).json()["id"]
+    monkeypatch.setattr(api, "get_llm", lambda cache: FakeLLM(response="{"))
+
+    assert ask(client, document_id, "Какая пеня в день?").status_code == 502
+    assert client.get(f"/documents/{document_id}/chat").json() == []

@@ -39,6 +39,13 @@ CREATE TABLE IF NOT EXISTS chats (
     role TEXT NOT NULL,
     content TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS embeddings (
+    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    clause_id TEXT NOT NULL,
+    model TEXT NOT NULL,
+    vector BLOB NOT NULL,
+    PRIMARY KEY (document_id, clause_id, model)
+);
 """
 
 
@@ -140,6 +147,45 @@ def delete_document(document_id: str) -> bool:
             "DELETE FROM documents WHERE id = ? AND owner_id = ?", (document_id, OWNER_ID)
         )
     return cursor.rowcount > 0
+
+
+def save_embeddings(document_id: str, model: str, vectors: dict[str, bytes]) -> None:
+    """sqlite3.IntegrityError, если документ уже удалён."""
+    with _connect() as connection:
+        connection.executemany(
+            "INSERT OR REPLACE INTO embeddings VALUES (?, ?, ?, ?)",
+            [(document_id, clause_id, model, vector) for clause_id, vector in vectors.items()],
+        )
+
+
+def load_embeddings(document_id: str, model: str) -> dict[str, bytes]:
+    with _connect() as connection:
+        rows = connection.execute(
+            "SELECT clause_id, vector FROM embeddings WHERE document_id = ? AND model = ?",
+            (document_id, model),
+        ).fetchall()
+    return {row["clause_id"]: row["vector"] for row in rows}
+
+
+def add_messages(document_id: str, messages: list[tuple[str, dict]]) -> None:
+    """Пары (роль, содержимое) — только обезличенные. IntegrityError, если документа нет."""
+    now = time.time()
+    with _connect() as connection:
+        connection.executemany(
+            "INSERT INTO chats (document_id, created_at, role, content) VALUES (?, ?, ?, ?)",
+            [
+                (document_id, now, role, json.dumps(content, ensure_ascii=False))
+                for role, content in messages
+            ],
+        )
+
+
+def get_chat(document_id: str) -> list[tuple[str, dict]]:
+    with _connect() as connection:
+        rows = connection.execute(
+            "SELECT role, content FROM chats WHERE document_id = ? ORDER BY id", (document_id,)
+        ).fetchall()
+    return [(row["role"], json.loads(row["content"])) for row in rows]
 
 
 def purge_expired() -> None:
