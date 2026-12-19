@@ -1,0 +1,110 @@
+{
+  "file": "service_04.txt",
+  "type": "service",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "contractor",
+      "name": "АО «Алтай Линк»",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "customer",
+      "name": "Тулегенов Асхат Нурланович",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Абонентская плата в месяц",
+      "value": 7500,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Настройка",
+      "value": 12000,
+      "currency": "KZT",
+      "clause_id": "2.4"
+    },
+    {
+      "label": "Неустойка",
+      "value": 40000,
+      "currency": "KZT",
+      "clause_id": "4.2"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Оплата",
+      "value": "до 20 числа каждого месяца",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "Срок договора",
+      "value": "24 месяца",
+      "clause_id": "4.1"
+    }
+  ],
+  "risks": [
+    {
+      "category": "unilateral_change",
+      "severity": "high",
+      "clause_id": "2.3"
+    },
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "2.4"
+    },
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "penalty",
+      "severity": "med",
+      "clause_id": "4.2"
+    }
+  ],
+  "conflicts": [
+    {
+      "clause_ids": [
+        "4.2",
+        "4.3"
+      ],
+      "description": "Неустойка за досрочное расторжение против расторжения без платежей"
+    }
+  ],
+  "pii": [
+    {
+      "type": "bin",
+      "value": "121140022080"
+    },
+    {
+      "type": "name",
+      "value": "Тулегенов Асхат Нурланович"
+    },
+    {
+      "type": "iin",
+      "value": "730315304176"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000 10 10"
+    },
+    {
+      "type": "email",
+      "value": "askhat.t@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ839990000000001010"
+    },
+    {
+      "type": "address",
+      "value": "г. Усть-Каменогорск, ул. Казахстан, д. 87, кв. 41"
+    }
+  ]
+}

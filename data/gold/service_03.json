@@ -1,0 +1,99 @@
+{
+  "file": "service_03.docx",
+  "type": "service",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "customer",
+      "name": "ТОО «Ертис Трейд»",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "contractor",
+      "name": "Мусин Арман Болатович",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Цена работ",
+      "value": 1200000,
+      "currency": "KZT",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Общая стоимость",
+      "value": 1400000,
+      "currency": "KZT",
+      "clause_id": "3.3"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Разработка",
+      "value": "45 календарных дней с получения аванса",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Передача ТЗ",
+      "value": "5 дней",
+      "clause_id": "2.2"
+    }
+  ],
+  "risks": [
+    {
+      "category": "penalty",
+      "severity": "high",
+      "clause_id": "4.1"
+    },
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "4.3"
+    },
+    {
+      "category": "unequal_termination",
+      "severity": "high",
+      "clause_id": "5.1"
+    }
+  ],
+  "conflicts": [
+    {
+      "clause_ids": [
+        "3.1",
+        "3.3"
+      ],
+      "description": "Цена 1 200 000 тенге против 1 400 000 тенге"
+    }
+  ],
+  "pii": [
+    {
+      "type": "bin",
+      "value": "200140055216"
+    },
+    {
+      "type": "name",
+      "value": "Мусин Арман Болатович"
+    },
+    {
+      "type": "iin",
+      "value": "860726308645"
+    },
+    {
+      "type": "phone",
+      "value": "+7 (700) 000-99-09"
+    },
+    {
+      "type": "email",
+      "value": "arman.musin@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ329990000000009009"
+    },
+    {
+      "type": "address",
+      "value": "г. Павлодар, ул. Торайгырова, д. 70, кв. 3"
+    }
+  ]
+}

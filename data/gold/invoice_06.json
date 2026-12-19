@@ -1,0 +1,84 @@
+{
+  "file": "invoice_06.pdf",
+  "type": "invoice",
+  "lang": "en",
+  "parties": [
+    {
+      "role": "seller",
+      "name": "Steppe Software LLP",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "buyer",
+      "name": "Henry Adams",
+      "clause_id": "1.2"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Annual licence",
+      "value": 145000,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Payment due",
+      "value": "7 days",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Refund request",
+      "value": "14 days after payment",
+      "clause_id": "3.4"
+    }
+  ],
+  "risks": [
+    {
+      "category": "auto_renewal",
+      "severity": "med",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "non_refundable",
+      "severity": "high",
+      "clause_id": "3.3"
+    }
+  ],
+  "conflicts": [
+    {
+      "clause_ids": [
+        "3.3",
+        "3.4"
+      ],
+      "description": "Платежи невозвратны, но разрешён полный возврат в течение 14 дней"
+    }
+  ],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Henry Adams"
+    },
+    {
+      "type": "iin",
+      "value": "760809308645"
+    },
+    {
+      "type": "phone",
+      "value": "8 (700) 000-18-18"
+    },
+    {
+      "type": "email",
+      "value": "henry.adams@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ929990000000001818"
+    },
+    {
+      "type": "address",
+      "value": "Flat 5, 9 Auezov Street, Semey"
+    }
+  ]
+}

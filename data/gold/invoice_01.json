@@ -1,0 +1,97 @@
+{
+  "file": "invoice_01.txt",
+  "type": "invoice",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "seller",
+      "name": "ТОО «Мебель Запад»",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "buyer",
+      "name": "Байжанов Руслан Асылбекович",
+      "clause_id": "1.2"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Гарнитур",
+      "value": 640000,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Сборка",
+      "value": 45000,
+      "currency": "KZT",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "Итого",
+      "value": 685000,
+      "currency": "KZT",
+      "clause_id": "2.3"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Действие счёта",
+      "value": "5 банковских дней",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Поставка",
+      "value": "ориентировочно в течение месяца",
+      "clause_id": "3.3"
+    }
+  ],
+  "risks": [
+    {
+      "category": "non_refundable",
+      "severity": "high",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "3.3"
+    },
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "3.4"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "bin",
+      "value": "170740044022"
+    },
+    {
+      "type": "name",
+      "value": "Байжанов Руслан Асылбекович"
+    },
+    {
+      "type": "iin",
+      "value": "900812302831"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000 13 13"
+    },
+    {
+      "type": "email",
+      "value": "r.baizhanov@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ509990000000001313"
+    },
+    {
+      "type": "address",
+      "value": "г. Актобе, пр. Абилкайыр хана, д. 51, кв. 76"
+    }
+  ]
+}

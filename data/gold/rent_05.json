@@ -1,0 +1,111 @@
+{
+  "file": "rent_05.txt",
+  "type": "rent",
+  "lang": "en",
+  "parties": [
+    {
+      "role": "landlord",
+      "name": "Daniel Harper",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "tenant",
+      "name": "Sofia Bennett",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Monthly rent",
+      "value": 400000,
+      "currency": "KZT",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Security deposit",
+      "value": 600000,
+      "currency": "KZT",
+      "clause_id": "3.2"
+    },
+    {
+      "label": "Administration charge",
+      "value": 15000,
+      "currency": "KZT",
+      "clause_id": "3.4"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Start",
+      "value": "2026-02-10",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "End",
+      "value": "2027-02-09",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Non-renewal notice",
+      "value": "90 days",
+      "clause_id": "2.2"
+    }
+  ],
+  "risks": [
+    {
+      "category": "auto_renewal",
+      "severity": "med",
+      "clause_id": "2.2"
+    },
+    {
+      "category": "non_refundable",
+      "severity": "high",
+      "clause_id": "3.3"
+    },
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "3.4"
+    },
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "4.2"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Daniel Harper"
+    },
+    {
+      "type": "iin",
+      "value": "790511307741"
+    },
+    {
+      "type": "name",
+      "value": "Sofia Bennett"
+    },
+    {
+      "type": "iin",
+      "value": "960830402193"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000 55 05"
+    },
+    {
+      "type": "email",
+      "value": "sofia.bennett@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ829990000000005005"
+    },
+    {
+      "type": "address",
+      "value": "Apartment 41, 12 Dostyk Avenue, Almaty"
+    }
+  ]
+}

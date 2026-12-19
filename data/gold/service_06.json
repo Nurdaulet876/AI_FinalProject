@@ -1,0 +1,81 @@
+{
+  "file": "service_06.txt",
+  "type": "service",
+  "lang": "en",
+  "parties": [
+    {
+      "role": "contractor",
+      "name": "CaspianCloud LLP",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "customer",
+      "name": "Nathan Brooks",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Annual fee",
+      "value": 60000,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Cancellation notice",
+      "value": "30 days before renewal",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "File retention",
+      "value": "14 days",
+      "clause_id": "3.2"
+    }
+  ],
+  "risks": [
+    {
+      "category": "auto_renewal",
+      "severity": "med",
+      "clause_id": "2.2"
+    },
+    {
+      "category": "unilateral_change",
+      "severity": "high",
+      "clause_id": "2.3"
+    },
+    {
+      "category": "non_refundable",
+      "severity": "med",
+      "clause_id": "4.1"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Nathan Brooks"
+    },
+    {
+      "type": "iin",
+      "value": "880925305369"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000 12 12"
+    },
+    {
+      "type": "email",
+      "value": "nathan.brooks@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ619990000000001212"
+    },
+    {
+      "type": "address",
+      "value": "Flat 16, 3 Satpayev Street, Aktau"
+    }
+  ]
+}

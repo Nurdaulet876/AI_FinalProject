@@ -1,0 +1,107 @@
+{
+  "file": "rent_04.pdf",
+  "type": "rent",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "landlord",
+      "name": "Ахметова Гульнара Сериковна",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "tenant",
+      "name": "Ли Виктор Анатольевич",
+      "clause_id": "1.2"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Плата в месяц",
+      "value": 90000,
+      "currency": "KZT",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Предоплата",
+      "value": 90000,
+      "currency": "KZT",
+      "clause_id": "3.3"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Начало",
+      "value": "2026-08-25",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Окончание",
+      "value": "2027-06-30",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Оплата",
+      "value": "до 25 числа",
+      "clause_id": "3.2"
+    }
+  ],
+  "risks": [
+    {
+      "category": "non_refundable",
+      "severity": "high",
+      "clause_id": "3.3"
+    },
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "4.3"
+    }
+  ],
+  "conflicts": [
+    {
+      "clause_ids": [
+        "5.1",
+        "5.2"
+      ],
+      "description": "Срок уведомления о выезде: 30 дней или 2 месяца"
+    }
+  ],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Ахметова Гульнара Сериковна"
+    },
+    {
+      "type": "iin",
+      "value": "750128403384"
+    },
+    {
+      "type": "name",
+      "value": "Ли Виктор Анатольевич"
+    },
+    {
+      "type": "iin",
+      "value": "010419501625"
+    },
+    {
+      "type": "id_doc",
+      "value": "N12345678"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000-44-04"
+    },
+    {
+      "type": "email",
+      "value": "viktor.li@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ469990000000004004"
+    },
+    {
+      "type": "address",
+      "value": "г. Шымкент, ул. Байтурсынова, д. 62, кв. 9"
+    }
+  ]
+}

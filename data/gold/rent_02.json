@@ -1,0 +1,113 @@
+{
+  "file": "rent_02.docx",
+  "type": "rent",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "landlord",
+      "name": "Нурланова Айгерим Бекеновна",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "tenant",
+      "name": "Петренко Алексей Викторович",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Плата за наём в месяц",
+      "value": 320000,
+      "currency": "KZT",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Гарантийный взнос",
+      "value": 320000,
+      "currency": "KZT",
+      "clause_id": "3.2"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Начало найма",
+      "value": "2026-03-10",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Срок",
+      "value": "12 месяцев",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Возврат взноса",
+      "value": "10 рабочих дней после выселения",
+      "clause_id": "3.2"
+    }
+  ],
+  "risks": [
+    {
+      "category": "unilateral_change",
+      "severity": "high",
+      "clause_id": "3.3"
+    },
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "3.5"
+    },
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "4.3"
+    },
+    {
+      "category": "unequal_termination",
+      "severity": "high",
+      "clause_id": "5.1"
+    }
+  ],
+  "conflicts": [
+    {
+      "clause_ids": [
+        "3.3",
+        "3.4"
+      ],
+      "description": "Наймодатель может менять плату, хотя она объявлена неизменной"
+    }
+  ],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Нурланова Айгерим Бекеновна"
+    },
+    {
+      "type": "iin",
+      "value": "780905408716"
+    },
+    {
+      "type": "name",
+      "value": "Петренко Алексей Викторович"
+    },
+    {
+      "type": "iin",
+      "value": "910210304470"
+    },
+    {
+      "type": "phone",
+      "value": "8 (700) 000-22-02"
+    },
+    {
+      "type": "email",
+      "value": "a.petrenko@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ719990000000002002"
+    },
+    {
+      "type": "address",
+      "value": "г. Астана, пр. Мангилик Ел, д. 28, кв. 105"
+    }
+  ]
+}

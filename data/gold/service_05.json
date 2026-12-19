@@ -1,0 +1,105 @@
+{
+  "file": "service_05.pdf",
+  "type": "service",
+  "lang": "en",
+  "parties": [
+    {
+      "role": "contractor",
+      "name": "Emma Collins",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "customer",
+      "name": "James Porter",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Total fee",
+      "value": 2000000,
+      "currency": "KZT",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Retainer",
+      "value": 500000,
+      "currency": "KZT",
+      "clause_id": "3.2"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Start",
+      "value": "2026-04-01",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Duration",
+      "value": "4 months",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Invoice payment",
+      "value": "5 days",
+      "clause_id": "3.4"
+    }
+  ],
+  "risks": [
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "2.2"
+    },
+    {
+      "category": "non_refundable",
+      "severity": "high",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "3.3"
+    },
+    {
+      "category": "penalty",
+      "severity": "high",
+      "clause_id": "3.5"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Emma Collins"
+    },
+    {
+      "type": "iin",
+      "value": "930118402956"
+    },
+    {
+      "type": "name",
+      "value": "James Porter"
+    },
+    {
+      "type": "iin",
+      "value": "810607306721"
+    },
+    {
+      "type": "phone",
+      "value": "+77000001111"
+    },
+    {
+      "type": "email",
+      "value": "james.porter@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ729990000000001111"
+    },
+    {
+      "type": "address",
+      "value": "Office 302, 55 Turan Avenue, Astana"
+    }
+  ]
+}

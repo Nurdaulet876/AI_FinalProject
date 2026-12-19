@@ -1,0 +1,99 @@
+{
+  "file": "invoice_02.pdf",
+  "type": "invoice",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "contractor",
+      "name": "Дюсенова Алия Маратовна",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "customer",
+      "name": "Григорьев Павел Олегович",
+      "clause_id": "1.2"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Съёмка",
+      "value": 120000,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Обработка",
+      "value": 30000,
+      "currency": "KZT",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "Всего",
+      "value": 168000,
+      "currency": "KZT",
+      "clause_id": "2.4"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Оплата",
+      "value": "2026-06-24",
+      "clause_id": "3.1"
+    }
+  ],
+  "risks": [
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "2.3"
+    },
+    {
+      "category": "penalty",
+      "severity": "high",
+      "clause_id": "3.2"
+    }
+  ],
+  "conflicts": [
+    {
+      "clause_ids": [
+        "3.3",
+        "3.4"
+      ],
+      "description": "Срок передачи фотографий: 14 или 30 дней"
+    }
+  ],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Дюсенова Алия Маратовна"
+    },
+    {
+      "type": "iin",
+      "value": "850530409187"
+    },
+    {
+      "type": "name",
+      "value": "Григорьев Павел Олегович"
+    },
+    {
+      "type": "iin",
+      "value": "770219301543"
+    },
+    {
+      "type": "phone",
+      "value": "8(700)000-14-14"
+    },
+    {
+      "type": "email",
+      "value": "p.grigoriev@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ399990000000001414"
+    },
+    {
+      "type": "address",
+      "value": "г. Костанай, ул. Баймагамбетова, д. 185, кв. 2"
+    }
+  ]
+}

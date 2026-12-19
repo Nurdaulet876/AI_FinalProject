@@ -1,0 +1,100 @@
+{
+  "file": "service_01.txt",
+  "type": "service",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "contractor",
+      "name": "Омаров Тимур Канатович",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "customer",
+      "name": "Соколова Елена Павловна",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Стоимость работ",
+      "value": 850000,
+      "currency": "KZT",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Предоплата",
+      "value": 425000,
+      "currency": "KZT",
+      "clause_id": "3.2"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Начало работ",
+      "value": "2026-05-20",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Подписание акта",
+      "value": "2 дня",
+      "clause_id": "4.1"
+    },
+    {
+      "label": "Гарантия",
+      "value": "6 месяцев",
+      "clause_id": "5.1"
+    }
+  ],
+  "risks": [
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "2.2"
+    },
+    {
+      "category": "non_refundable",
+      "severity": "high",
+      "clause_id": "3.3"
+    },
+    {
+      "category": "hidden_fee",
+      "severity": "high",
+      "clause_id": "3.4"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Омаров Тимур Канатович"
+    },
+    {
+      "type": "iin",
+      "value": "870403301297"
+    },
+    {
+      "type": "name",
+      "value": "Соколова Елена Павловна"
+    },
+    {
+      "type": "iin",
+      "value": "921111405838"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000 77 07"
+    },
+    {
+      "type": "email",
+      "value": "e.sokolova@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ579990000000007007"
+    },
+    {
+      "type": "address",
+      "value": "г. Алматы, мкр. Самал-2, д. 33, кв. 58"
+    }
+  ]
+}

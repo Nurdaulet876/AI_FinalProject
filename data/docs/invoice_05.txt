@@ -1,0 +1,19 @@
+INVOICE No. 5521
+Date: 12 November 2026
+
+1. Parties
+1.1 Supplier: Northfield Equipment LLP.
+1.2 Customer: Grace Walker, IIN 820416407511, Apartment 8, 21 Gogol Street, Kostanay.
+
+2. Charges
+2.1 Rental of photo studio equipment for one week: 90,000 KZT.
+2.2 Insurance fee added by default: 12,000 KZT.
+2.3 Total due: 102,000 KZT.
+
+3. Terms
+3.1 Payment is due by 19 November 2026 to account KZ069990000000001717.
+3.2 A late fee of 5% of the total is charged for every day of delay.
+3.3 Equipment deposit of 50,000 KZT may be retained at the discretion of the Supplier.
+
+4. Customer contacts
+4.1 Phone +7 700 000 17 17, email grace.walker@example.com.

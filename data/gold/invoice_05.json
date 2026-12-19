@@ -1,0 +1,94 @@
+{
+  "file": "invoice_05.txt",
+  "type": "invoice",
+  "lang": "en",
+  "parties": [
+    {
+      "role": "seller",
+      "name": "Northfield Equipment LLP",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "buyer",
+      "name": "Grace Walker",
+      "clause_id": "1.2"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Equipment rental",
+      "value": 90000,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Insurance fee",
+      "value": 12000,
+      "currency": "KZT",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "Total",
+      "value": 102000,
+      "currency": "KZT",
+      "clause_id": "2.3"
+    },
+    {
+      "label": "Deposit",
+      "value": 50000,
+      "currency": "KZT",
+      "clause_id": "3.3"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Payment due",
+      "value": "2026-11-19",
+      "clause_id": "3.1"
+    }
+  ],
+  "risks": [
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "2.2"
+    },
+    {
+      "category": "penalty",
+      "severity": "high",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "vague_term",
+      "severity": "med",
+      "clause_id": "3.3"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Grace Walker"
+    },
+    {
+      "type": "iin",
+      "value": "820416407511"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000 17 17"
+    },
+    {
+      "type": "email",
+      "value": "grace.walker@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ069990000000001717"
+    },
+    {
+      "type": "address",
+      "value": "Apartment 8, 21 Gogol Street, Kostanay"
+    }
+  ]
+}

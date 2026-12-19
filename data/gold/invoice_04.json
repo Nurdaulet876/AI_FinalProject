@@ -1,0 +1,97 @@
+{
+  "file": "invoice_04.txt",
+  "type": "invoice",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "contractor",
+      "name": "ТОО «Склад Восток»",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "customer",
+      "name": "Ержанов Санжар Кайратович",
+      "clause_id": "1.2"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Хранение",
+      "value": 35000,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Доступ",
+      "value": 4000,
+      "currency": "KZT",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "Итого",
+      "value": 39000,
+      "currency": "KZT",
+      "clause_id": "2.3"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Оплата",
+      "value": "2026-11-10",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Отмена продления",
+      "value": "за 15 дней",
+      "clause_id": "3.3"
+    }
+  ],
+  "risks": [
+    {
+      "category": "penalty",
+      "severity": "med",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "auto_renewal",
+      "severity": "med",
+      "clause_id": "3.3"
+    },
+    {
+      "category": "vague_term",
+      "severity": "high",
+      "clause_id": "3.4"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "bin",
+      "value": "190240077245"
+    },
+    {
+      "type": "name",
+      "value": "Ержанов Санжар Кайратович"
+    },
+    {
+      "type": "iin",
+      "value": "970714306091"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000 16 16"
+    },
+    {
+      "type": "email",
+      "value": "sanzhar.e@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ179990000000001616"
+    },
+    {
+      "type": "address",
+      "value": "г. Семей, ул. Шакарима, д. 13, кв. 80"
+    }
+  ]
+}

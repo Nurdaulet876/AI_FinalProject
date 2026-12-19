@@ -1,0 +1,85 @@
+{
+  "file": "invoice_03.docx",
+  "type": "invoice",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "contractor",
+      "name": "ТОО «Учебный центр Вектор»",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "customer",
+      "name": "Касымова Жанар Талгатовна",
+      "clause_id": "1.2"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Курс",
+      "value": 210000,
+      "currency": "KZT",
+      "clause_id": "2.1"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Оплата",
+      "value": "2026-09-01",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "Длительность курса",
+      "value": "3 месяца",
+      "clause_id": "2.1"
+    }
+  ],
+  "risks": [
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "2.3"
+    },
+    {
+      "category": "unilateral_change",
+      "severity": "med",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "non_refundable",
+      "severity": "high",
+      "clause_id": "3.3"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "bin",
+      "value": "140440066133"
+    },
+    {
+      "type": "name",
+      "value": "Касымова Жанар Талгатовна"
+    },
+    {
+      "type": "iin",
+      "value": "940303404275"
+    },
+    {
+      "type": "phone",
+      "value": "+7-700-000-15-15"
+    },
+    {
+      "type": "email",
+      "value": "zhanar.k@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ289990000000001515"
+    },
+    {
+      "type": "address",
+      "value": "г. Тараз, мкр. Астана, д. 14, кв. 37"
+    }
+  ]
+}

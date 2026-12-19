@@ -1,0 +1,38 @@
+{"id": "q01", "doc": "rent_01.txt", "question": "Какая арендная плата в месяц?", "answer": "250 000 тенге", "clause_id": "3.1"}
+{"id": "q02", "doc": "rent_01.txt", "question": "Вернут ли депозит, если я съеду раньше срока?", "answer": "Нет, при досрочном расторжении по инициативе Арендатора депозит не возвращается", "clause_id": "5.2"}
+{"id": "q03", "doc": "rent_01.txt", "question": "За сколько дней нужно предупредить, чтобы договор не продлился?", "answer": "Не позднее чем за 60 дней до окончания срока", "clause_id": "2.2"}
+{"id": "q04", "doc": "rent_02.docx", "question": "Может ли наймодатель расторгнуть договор без причины?", "answer": "Да, в любое время, уведомив за 5 дней", "clause_id": "5.1"}
+{"id": "q05", "doc": "rent_02.docx", "question": "Какая комиссия берётся с платежей?", "answer": "3% с каждого платежа", "clause_id": "3.5"}
+{"id": "q06", "doc": "rent_03.txt", "question": "Какой штраф за просрочку аренды более трёх дней?", "answer": "100 000 тенге и пеня 0,5% за каждый день", "clause_id": "4.1"}
+{"id": "q07", "doc": "rent_03.txt", "question": "Кто отвечает за отключения электричества?", "answer": "Арендодатель за перебои не отвечает", "clause_id": "4.2"}
+{"id": "q08", "doc": "rent_04.pdf", "question": "Можно ли курить в квартире?", "answer": "Нет, курение запрещено", "clause_id": "4.1"}
+{"id": "q09", "doc": "rent_04.pdf", "question": "До какого числа нужно вносить плату?", "answer": "До 25 числа", "clause_id": "3.2"}
+{"id": "q10", "doc": "rent_05.txt", "question": "What is the monthly rent?", "answer": "400,000 KZT", "clause_id": "3.1"}
+{"id": "q11", "doc": "rent_05.txt", "question": "Can the deposit be lost if I leave early?", "answer": "Yes, it is forfeited in full", "clause_id": "3.3"}
+{"id": "q12", "doc": "rent_06.docx", "question": "What is the penalty for late rent?", "answer": "2% of the monthly rent for each day of delay", "clause_id": "2.4"}
+{"id": "q13", "doc": "rent_06.docx", "question": "Can the renter terminate before the end of the term?", "answer": "No", "clause_id": "4.2"}
+{"id": "q14", "doc": "service_01.txt", "question": "Сколько составляет предоплата за ремонт?", "answer": "425 000 тенге", "clause_id": "3.2"}
+{"id": "q15", "doc": "service_01.txt", "question": "Что будет, если не подписать акт за два дня?", "answer": "Без возражений работы считаются принятыми", "clause_id": "4.1"}
+{"id": "q16", "doc": "service_02.pdf", "question": "Продлевается ли абонемент сам?", "answer": "Да, автоматически, с списанием платы с карты без уведомления", "clause_id": "2.2"}
+{"id": "q17", "doc": "service_02.pdf", "question": "На сколько можно заморозить абонемент?", "answer": "Не более чем на 30 дней", "clause_id": "4.1"}
+{"id": "q18", "doc": "service_03.docx", "question": "За сколько дней должны разработать сайт?", "answer": "45 календарных дней с даты получения аванса", "clause_id": "2.1"}
+{"id": "q19", "doc": "service_03.docx", "question": "Какая пеня грозит заказчику за просрочку оплаты?", "answer": "2% от цены работ за каждый день", "clause_id": "4.1"}
+{"id": "q20", "doc": "service_04.txt", "question": "Сколько стоит интернет в месяц?", "answer": "7 500 тенге", "clause_id": "2.1"}
+{"id": "q21", "doc": "service_04.txt", "question": "Как оператор может поменять тариф?", "answer": "Опубликовав новые условия на сайте; продолжение пользования означает согласие", "clause_id": "2.3"}
+{"id": "q22", "doc": "service_05.pdf", "question": "Is the retainer refundable?", "answer": "No, it is non-refundable under all circumstances", "clause_id": "3.2"}
+{"id": "q23", "doc": "service_06.txt", "question": "How long are files kept after cancellation?", "answer": "14 days", "clause_id": "3.2"}
+{"id": "q24", "doc": "invoice_01.txt", "question": "Какая общая сумма по счёту за мебель?", "answer": "685 000 тенге", "clause_id": "2.3"}
+{"id": "q25", "doc": "invoice_02.pdf", "question": "До какой даты нужно оплатить фотоуслуги?", "answer": "До 24 июня 2026 года", "clause_id": "3.1"}
+{"id": "q26", "doc": "invoice_03.docx", "question": "Вернут ли деньги, если бросить курс после начала?", "answer": "Нет, независимо от причины", "clause_id": "3.3"}
+{"id": "q27", "doc": "invoice_04.txt", "question": "Что будет с вещами при долге больше 20 дней?", "answer": "Хранитель вправе распорядиться имуществом по своему усмотрению", "clause_id": "3.4"}
+{"id": "q28", "doc": "invoice_05.txt", "question": "When is the payment due?", "answer": "By 19 November 2026", "clause_id": "3.1"}
+{"id": "q29", "doc": "invoice_05.txt", "question": "Is insurance included automatically?", "answer": "Yes, 12,000 KZT is added by default", "clause_id": "2.2"}
+{"id": "q30", "doc": "invoice_06.pdf", "question": "Does the licence renew automatically?", "answer": "Yes, every year at the price then set by the Vendor", "clause_id": "3.2"}
+{"id": "q31", "doc": "rent_01.txt", "question": "Можно ли держать в квартире домашних животных?", "answer": null, "clause_id": null}
+{"id": "q32", "doc": "rent_02.docx", "question": "Кто платит за страхование квартиры?", "answer": null, "clause_id": null}
+{"id": "q33", "doc": "rent_05.txt", "question": "Is parking included in the rent?", "answer": null, "clause_id": null}
+{"id": "q34", "doc": "service_01.txt", "question": "Сколько рабочих будет выполнять ремонт?", "answer": null, "clause_id": null}
+{"id": "q35", "doc": "service_03.docx", "question": "На каком хостинге будет размещён интернет-магазин?", "answer": null, "clause_id": null}
+{"id": "q36", "doc": "service_06.txt", "question": "What is the storage limit in gigabytes?", "answer": null, "clause_id": null}
+{"id": "q37", "doc": "invoice_01.txt", "question": "Какая гарантия на кухонный гарнитур?", "answer": null, "clause_id": null}
+{"id": "q38", "doc": "invoice_04.txt", "question": "Какая температура поддерживается на складе?", "answer": null, "clause_id": null}

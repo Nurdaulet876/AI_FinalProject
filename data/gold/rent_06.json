@@ -1,0 +1,94 @@
+{
+  "file": "rent_06.docx",
+  "type": "rent",
+  "lang": "en",
+  "parties": [
+    {
+      "role": "landlord",
+      "name": "Olivia Grant",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "tenant",
+      "name": "Marcus Reed",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Monthly rent",
+      "value": 550000,
+      "currency": "KZT",
+      "clause_id": "2.2"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Start",
+      "value": "2026-06-01",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Term",
+      "value": "6 months",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Rent due",
+      "value": "first day of each month",
+      "clause_id": "2.2"
+    }
+  ],
+  "risks": [
+    {
+      "category": "unilateral_change",
+      "severity": "high",
+      "clause_id": "2.3"
+    },
+    {
+      "category": "penalty",
+      "severity": "high",
+      "clause_id": "2.4"
+    },
+    {
+      "category": "unequal_termination",
+      "severity": "high",
+      "clause_id": "4.1"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "name",
+      "value": "Olivia Grant"
+    },
+    {
+      "type": "iin",
+      "value": "840222406463"
+    },
+    {
+      "type": "name",
+      "value": "Marcus Reed"
+    },
+    {
+      "type": "iin",
+      "value": "890914303582"
+    },
+    {
+      "type": "phone",
+      "value": "+7 700 000-66-06"
+    },
+    {
+      "type": "email",
+      "value": "marcus.reed@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ219990000000006006"
+    },
+    {
+      "type": "address",
+      "value": "House 7, Kurmangazy Street, Atyrau"
+    }
+  ]
+}

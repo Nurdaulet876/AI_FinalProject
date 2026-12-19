@@ -1,0 +1,109 @@
+{
+  "file": "rent_03.txt",
+  "type": "rent",
+  "lang": "ru",
+  "parties": [
+    {
+      "role": "landlord",
+      "name": "ТОО «Сарыарка Проперти»",
+      "clause_id": "1.1"
+    },
+    {
+      "role": "tenant",
+      "name": "Жумабеков Ерлан Саматович",
+      "clause_id": "1.1"
+    }
+  ],
+  "amounts": [
+    {
+      "label": "Арендная плата в месяц",
+      "value": 180000,
+      "currency": "KZT",
+      "clause_id": "3.1"
+    },
+    {
+      "label": "Штраф за просрочку",
+      "value": 100000,
+      "currency": "KZT",
+      "clause_id": "4.1"
+    }
+  ],
+  "deadlines": [
+    {
+      "label": "Окончание аренды",
+      "value": "2027-03-31",
+      "clause_id": "2.1"
+    },
+    {
+      "label": "Отказ от продления",
+      "value": "за 90 дней",
+      "clause_id": "2.2"
+    },
+    {
+      "label": "Оплата",
+      "value": "до 1 числа расчётного месяца",
+      "clause_id": "3.3"
+    }
+  ],
+  "risks": [
+    {
+      "category": "auto_renewal",
+      "severity": "med",
+      "clause_id": "2.2"
+    },
+    {
+      "category": "hidden_fee",
+      "severity": "med",
+      "clause_id": "3.2"
+    },
+    {
+      "category": "unilateral_change",
+      "severity": "high",
+      "clause_id": "3.4"
+    },
+    {
+      "category": "penalty",
+      "severity": "high",
+      "clause_id": "4.1"
+    }
+  ],
+  "conflicts": [],
+  "pii": [
+    {
+      "type": "bin",
+      "value": "180340012049"
+    },
+    {
+      "type": "name",
+      "value": "Жумабеков Ерлан Саматович"
+    },
+    {
+      "type": "iin",
+      "value": "830617309050"
+    },
+    {
+      "type": "name",
+      "value": "Жумабеков Е. С."
+    },
+    {
+      "type": "phone",
+      "value": "+77000003303"
+    },
+    {
+      "type": "email",
+      "value": "office.tc@example.com"
+    },
+    {
+      "type": "iban",
+      "value": "KZ109990000000003003"
+    },
+    {
+      "type": "address",
+      "value": "г. Караганда, бульвар Мира, д. 19, офис 7"
+    },
+    {
+      "type": "address",
+      "value": "г. Караганда, ул. Ерубаева, д. 44"
+    }
+  ]
+}
