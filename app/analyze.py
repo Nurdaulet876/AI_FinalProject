@@ -9,6 +9,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
 from pydantic import ValidationError
 
 from app.extract import ExtractionError, extract_text
@@ -116,4 +117,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    # Только при запуске из консоли: тесты вызывают main() и не должны читать .env.
+    # utf-8-sig: Блокнот Windows может добавить BOM перед первой переменной.
+    load_dotenv(encoding="utf-8-sig")
     sys.exit(main())
