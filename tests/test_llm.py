@@ -1,0 +1,143 @@
+from types import SimpleNamespace
+
+import pytest
+from google.genai import errors
+
+from app.llm import CachedLLM, FakeLLM, GeminiLLM, LLMError, get_llm
+from app.schemas import Extraction, llm_json_schema
+
+REQUEST = {"system": "s", "prompt": "<<1.1>> Пеня 1% в день.", "schema": llm_json_schema()}
+
+
+class StubClient:
+    """Вместо genai.Client: отдаёт по очереди ответы или бросает ошибки."""
+
+    def __init__(self, *outcomes):
+        self.outcomes = list(outcomes)
+        self.requests = []
+        self.models = self
+
+    def generate_content(self, **request):
+        self.requests.append(request)
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return SimpleNamespace(text=outcome)
+
+
+def api_error(code, **details):
+    cls = errors.ClientError if code < 500 else errors.ServerError
+    return cls(code, {"error": {"code": code, "status": "X", "message": "SECRET", **details}})
+
+
+def gemini(*outcomes):
+    pauses = []
+    client = StubClient(*outcomes)
+    return GeminiLLM(model="m", client=client, sleep=pauses.append), client, pauses
+
+
+@pytest.mark.parametrize("value", [None, "", "fake"])
+def test_fake_is_the_default(monkeypatch, value):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    if value is not None:
+        monkeypatch.setenv("LLM_PROVIDER", value)
+
+    assert isinstance(get_llm(), FakeLLM)
+
+
+def test_unknown_provider_and_missing_key(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    with pytest.raises(LLMError):
+        get_llm()
+
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(LLMError, match="GEMINI_API_KEY"):
+        get_llm()
+
+
+def test_fake_returns_valid_extraction():
+    result = Extraction.model_validate_json(FakeLLM().generate_json(**REQUEST))
+
+    assert [(risk.category, risk.clause_id) for risk in result.risks] == [("penalty", "1.1")]
+
+
+def test_gemini_asks_for_structured_output():
+    llm, client, _ = gemini("{}")
+
+    assert llm.generate_json(**REQUEST) == "{}"
+    request = client.requests[0]
+    assert request["model"] == "m"
+    assert request["contents"] == REQUEST["prompt"]
+    assert request["config"].response_mime_type == "application/json"
+    assert request["config"].response_json_schema == REQUEST["schema"]
+    assert request["config"].system_instruction == "s"
+
+
+def test_rate_limit_is_retried_with_server_delay():
+    delay = {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "37s"}
+    llm, client, pauses = gemini(api_error(429, details=[delay]), api_error(503), "{}")
+
+    assert llm.generate_json(**REQUEST) == "{}"
+    assert pauses == [37.0, 4.0]
+    assert len(client.requests) == 3
+
+
+def test_retries_end_with_an_error_without_server_text():
+    llm, client, pauses = gemini(*[api_error(429)] * 5)
+
+    with pytest.raises(LLMError, match="429") as caught:
+        llm.generate_json(**REQUEST)
+
+    assert pauses == [2.0, 4.0, 8.0, 16.0]
+    assert "SECRET" not in str(caught.value)
+    assert caught.value.__suppress_context__
+
+
+@pytest.mark.parametrize("outcome", [api_error(400), ConnectionError("SECRET"), ""])
+def test_other_failures_are_not_retried(outcome):
+    llm, client, pauses = gemini(outcome)
+
+    with pytest.raises(LLMError) as caught:
+        llm.generate_json(**REQUEST)
+
+    assert pauses == [] and len(client.requests) == 1
+    assert "SECRET" not in str(caught.value)
+
+
+def test_cache_answers_repeated_requests(tmp_path):
+    inner = FakeLLM()
+    llm = CachedLLM(inner, tmp_path)
+
+    first = llm.generate_json(**REQUEST)
+
+    assert llm.generate_json(**REQUEST) == first
+    assert len(inner.calls) == 1
+    llm.generate_json(**{**REQUEST, "prompt": "<<1.1>> Другой пункт."})
+    assert len(inner.calls) == 2
+    assert len(list(tmp_path.iterdir())) == 2
+
+
+def test_cache_directory_from_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_CACHE_DIR", str(tmp_path / "c"))
+
+    CachedLLM(FakeLLM()).generate_json(**REQUEST)
+
+    assert len(list((tmp_path / "c").iterdir())) == 1
+
+
+def test_invalid_answer_is_not_cached(tmp_path):
+    llm = CachedLLM(FakeLLM(response="{"), tmp_path)
+
+    with pytest.raises(ValueError):
+        llm.generate_json(**REQUEST, validate=Extraction.model_validate_json)
+
+    assert list(tmp_path.glob("*")) == []
+
+
+def test_broken_cache_entry_is_replaced(tmp_path):
+    llm = CachedLLM(FakeLLM(), tmp_path)
+    good = llm.generate_json(**REQUEST)
+    next(tmp_path.iterdir()).write_text("{", encoding="utf-8")
+
+    assert llm.generate_json(**REQUEST, validate=Extraction.model_validate_json) == good
