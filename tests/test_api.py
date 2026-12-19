@@ -1,0 +1,163 @@
+import json
+import logging
+import tempfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import api, storage
+from app.llm import CachedLLM, FakeLLM, GeminiLLM, get_llm
+
+DATA = Path(__file__).parents[1] / "data"
+GOLD = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((DATA / "gold").glob("*.json"))]
+CONTRACT = "1.1 Арендатор: Ковалева Марина Игоревна. Пеня 1% в день, СЕКРЕТНЫЙ-ПУНКТ."
+
+
+@pytest.fixture(autouse=True)
+def environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "fake")
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
+    monkeypatch.delenv("DOC_TTL_HOURS", raising=False)
+    temporary = tmp_path / "uploads"
+    temporary.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temporary))
+    return tmp_path
+
+
+@pytest.fixture
+def client():
+    with TestClient(api.app) as client:
+        yield client
+
+
+def upload(client, content=CONTRACT, name="dogovor.txt", consent="true"):
+    if isinstance(content, str):
+        content = content.encode()
+    data = {} if consent is None else {"consent": consent}
+    return client.post("/documents", files={"file": (name, content)}, data=data)
+
+
+def database(path):
+    return (path / "test.db").read_bytes()
+
+
+@pytest.mark.parametrize("consent", [None, "", "false", "1"])
+def test_upload_without_consent_is_rejected(client, consent):
+    response = upload(client, consent=consent)
+
+    assert response.status_code == 400
+    assert client.get("/documents").json() == []
+
+
+def test_upload_returns_analysis_and_mapping_once(client):
+    response = upload(client)
+
+    assert response.status_code == 201
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body["mapping"] == {"[ФИО_1]": "Ковалева Марина Игоревна"}
+    assert body["risk_score"] == body["analysis"]["risk_score"] == 18
+    assert "Ковалева" not in json.dumps(body["clauses"], ensure_ascii=False)
+
+    detail = client.get(f"/documents/{body['id']}").json()
+    assert detail == {key: value for key, value in body.items() if key != "mapping"}
+    (summary,) = client.get("/documents").json()
+    assert summary["id"] == body["id"] and "analysis" not in summary
+
+
+@pytest.mark.parametrize("gold", GOLD, ids=lambda gold: gold["file"])
+def test_mapping_and_personal_data_are_not_stored(client, environment, gold):
+    content = (DATA / "docs" / gold["file"]).read_bytes()
+
+    response = upload(client, content, gold["file"])
+
+    assert response.status_code == 201
+    stored = database(environment)
+    for value in [*response.json()["mapping"].values(), *(item["value"] for item in gold["pii"])]:
+        assert value.encode() not in stored
+
+
+def test_file_name_is_not_stored(client, environment):
+    body = upload(client, name="Договор Ковалевой.txt").json()
+
+    assert body["name"] == "Документ.txt"
+    assert "Ковалевой".encode() not in database(environment)
+
+
+def test_deleted_document_is_gone(client, environment):
+    document_id = upload(client).json()["id"]
+
+    assert client.delete(f"/documents/{document_id}").status_code == 204
+    assert client.get(f"/documents/{document_id}").status_code == 404
+    assert client.delete(f"/documents/{document_id}").status_code == 404
+    assert client.get("/documents").json() == []
+    assert "СЕКРЕТНЫЙ-ПУНКТ".encode() not in database(environment)
+
+
+@pytest.mark.parametrize(
+    "content, name, status",
+    [
+        (b"text", "a.rtf", 400),
+        (b"   \n", "a.txt", 400),
+        (b"not a pdf", "a.pdf", 400),
+        (b"not a docx", "a.docx", 400),
+        (b"x" * (api.MAX_UPLOAD_BYTES + 1), "a.txt", 413),
+    ],
+    ids=["format", "empty", "broken-pdf", "broken-docx", "too-big"],
+)
+def test_bad_files_are_rejected(client, environment, content, name, status):
+    assert upload(client, content, name).status_code == status
+    assert client.get("/documents").json() == []
+    assert list((environment / "uploads").iterdir()) == []
+
+
+def test_missing_file_is_rejected(client):
+    assert client.post("/documents", data={"consent": "true"}).status_code == 400
+
+
+def test_temporary_file_is_removed(client, environment):
+    assert upload(client).status_code == 201
+
+    assert list((environment / "uploads").iterdir()) == []
+
+
+def test_model_failure_saves_nothing(client, monkeypatch):
+    monkeypatch.setattr(api, "get_llm", lambda cache: FakeLLM(response="{"))
+
+    assert upload(client).status_code == 502
+    assert client.get("/documents").json() == []
+
+
+def test_logs_have_only_id_size_and_time(client, caplog, capfd):
+    caplog.set_level(logging.DEBUG)
+
+    document_id = upload(client, name="Ковалева.txt").json()["id"]
+    client.delete(f"/documents/{document_id}")
+
+    ours = [r.getMessage() for r in caplog.records if r.name == "smartdocument"]
+    assert ours[0].startswith(f"uploaded id={document_id} size={len(CONTRACT.encode())} time=")
+    assert ours[1] == f"deleted id={document_id}"
+    output = caplog.text + "".join(capfd.readouterr())
+    assert "Ковалева" not in output and "СЕКРЕТНЫЙ" not in output
+
+
+def test_unexpected_error_is_logged_without_its_text(client, monkeypatch, caplog, capfd):
+    def fail(*args):
+        raise RuntimeError("СЕКРЕТНЫЙ-ПУНКТ")
+
+    monkeypatch.setattr(storage, "save_document", fail)
+
+    response = upload(client)
+
+    assert response.status_code == 500
+    output = response.text + caplog.text + "".join(capfd.readouterr())
+    assert "RuntimeError" in output and "СЕКРЕТНЫЙ" not in output
+
+
+def test_api_does_not_use_the_disk_cache(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+
+    assert isinstance(get_llm(cache=False), GeminiLLM)
+    assert isinstance(get_llm(), CachedLLM)

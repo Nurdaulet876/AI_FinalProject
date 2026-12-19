@@ -1,6 +1,170 @@
-"""FastAPI-приложение. Реализация — сессия 5."""
+"""FastAPI-приложение.
+
+Логи содержат только ID документа, размер, время и тип ошибки. Таблица
+соответствий отдаётся один раз в ответе на загрузку и никуда не записывается.
+Запуск: uvicorn app.api:app --reload
+"""
+
+import logging
+import tempfile
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from app import storage
+from app.analyze import AnalysisError, analyze_text
+from app.extract import ExtractionError, extract_text
+from app.llm import LLMError, get_llm
+from app.schemas import Analysis
 
 # Уже заданные переменные окружения важнее значений из .env.
 load_dotenv(encoding="utf-8-sig")
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+SUPPORTED_SUFFIXES = (".pdf", ".docx", ".txt")
+
+logger = logging.getLogger("smartdocument")
+logger.setLevel(logging.INFO)
+if not logger.handlers:
+    logger.addHandler(logging.StreamHandler())
+# Предупреждения pdfminer могут цитировать содержимое файла.
+logging.getLogger("pdfminer").setLevel(logging.ERROR)
+
+
+class ClauseOut(BaseModel):
+    clause_id: str
+    text: str
+
+
+class DocumentSummary(BaseModel):
+    id: str
+    name: str
+    created_at: datetime
+    expires_at: datetime
+    risk_score: int
+
+
+class DocumentDetail(DocumentSummary):
+    clauses: list[ClauseOut]
+    analysis: Analysis
+
+
+class UploadResponse(DocumentDetail):
+    mapping: dict[str, str]
+
+
+def _summary(document: storage.Document) -> dict:
+    return {
+        "id": document.id,
+        "name": document.name,
+        "created_at": document.created_at,
+        "expires_at": document.expires_at,
+        "risk_score": document.analysis.risk_score,
+    }
+
+
+def _detail(document: storage.Document) -> dict:
+    return {
+        **_summary(document),
+        "clauses": [{"clause_id": c.clause_id, "text": c.text} for c in document.clauses],
+        "analysis": document.analysis,
+    }
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    storage.purge_expired()
+    yield
+
+
+app = FastAPI(title="SmartDocument AI", lifespan=_lifespan)
+
+
+@app.middleware("http")
+async def _hide_unexpected_errors(request: Request, call_next):
+    # Без этого сервер напечатал бы traceback, а в тексте исключения может быть договор.
+    try:
+        return await call_next(request)
+    except Exception as error:
+        logger.error("unexpected error type=%s", type(error).__name__)
+        return JSONResponse({"detail": "Внутренняя ошибка сервера"}, status_code=500)
+
+
+def _read_text(upload: UploadFile, suffix: str) -> tuple[str, int]:
+    data = upload.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Файл больше 10 МБ")
+    # Файл с персональными данными лежит на диске только пока извлекается текст.
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / f"upload{suffix}"
+        path.write_bytes(data)
+        try:
+            text = extract_text(path)
+        except ExtractionError as error:
+            raise HTTPException(400, str(error)) from None
+        except Exception as error:
+            logger.warning("extraction failed type=%s size=%d", type(error).__name__, len(data))
+            raise HTTPException(400, "Не удалось прочитать файл") from None
+    if not text.strip():
+        raise HTTPException(400, "В документе нет текста")
+    return text, len(data)
+
+
+@app.post("/documents", status_code=201, response_model=UploadResponse)
+def upload_document(
+    response: Response,
+    file: UploadFile | None = File(None),
+    consent: str = Form(""),
+):
+    if consent != "true":
+        raise HTTPException(400, "Нужно согласие на анализ обезличенного текста (consent=true)")
+    if file is None:
+        raise HTTPException(400, "Не приложен файл")
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in SUPPORTED_SUFFIXES:
+        raise HTTPException(400, "Формат не поддерживается. Доступны: PDF, DOCX, TXT")
+
+    started = time.monotonic()
+    text, size = _read_text(file, suffix)
+    try:
+        # Без кэша: ответ с цитатами не должен пережить удаление документа.
+        result = analyze_text(text, get_llm(cache=False))
+    except (AnalysisError, LLMError) as error:
+        logger.warning("analysis failed type=%s size=%d", type(error).__name__, size)
+        raise HTTPException(502, str(error)) from None
+
+    # Имя файла не сохраняется: в нём бывают ФИО. Настоящее имя остаётся у браузера.
+    document = storage.save_document(
+        f"Документ{suffix}", result.redacted_text, result.clauses, result.analysis
+    )
+    logger.info(
+        "uploaded id=%s size=%d time=%.2fs", document.id, size, time.monotonic() - started
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return {**_detail(document), "mapping": result.mapping}
+
+
+@app.get("/documents", response_model=list[DocumentSummary])
+def list_documents():
+    return [_summary(document) for document in storage.list_documents()]
+
+
+@app.get("/documents/{document_id}", response_model=DocumentDetail)
+def get_document(document_id: str):
+    document = storage.get_document(document_id)
+    if document is None:
+        raise HTTPException(404, "Документ не найден")
+    return _detail(document)
+
+
+@app.delete("/documents/{document_id}", status_code=204)
+def delete_document(document_id: str):
+    if not storage.delete_document(document_id):
+        raise HTTPException(404, "Документ не найден")
+    logger.info("deleted id=%s", document_id)

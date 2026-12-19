@@ -223,11 +223,14 @@ def _fake_extraction(prompt: str) -> str:
 # ───────────── Выбор провайдера ─────────────
 
 
-def get_llm() -> LLM:
-    """Провайдер из LLM_PROVIDER; по умолчанию `fake`."""
+def get_llm(cache: bool = True) -> LLM:
+    """Провайдер из LLM_PROVIDER; по умолчанию `fake`.
+
+    `cache=False` — для API: ответы с цитатами не должны переживать удаление документа.
+    """
     provider = (os.environ.get("LLM_PROVIDER") or "fake").strip().lower()
     if provider == "fake":
         return FakeLLM()
     if provider == "gemini":
-        return CachedLLM(GeminiLLM())
+        return CachedLLM(GeminiLLM()) if cache else GeminiLLM()
     raise LLMError("LLM_PROVIDER должен быть «gemini» или «fake»")
