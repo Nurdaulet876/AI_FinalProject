@@ -20,11 +20,32 @@ Personal data is replaced with placeholders **before** anything is sent to the L
 3. Each value becomes a placeholder such as `[ФИО_1]` (person name) or `[ИИН_1]`; the same value gets the same placeholder.
 4. The table "placeholder → real value" is returned to the browser once, kept in the tab's `sessionStorage` and never stored or logged on the server. Closing the tab discards it.
 5. Chat questions are redacted the same way before they reach the LLM.
-6. SQLite holds only redacted text and results. Documents are deleted after `DOC_TTL_HOURS` (24 by default) or on request. The original file name is not stored.
+6. SQLite holds only redacted text and results. Documents are deleted after the retention period or on request. The original file name is not stored.
 7. Upload is rejected without explicit consent. Logs contain no contract text or questions.
 8. Every document belongs to an account. The server stores the account email and an Argon2 password hash ([FastAPI Users](https://github.com/fastapi-users/fastapi-users)); the session is an httpOnly cookie valid for 24 hours. Signing out clears the placeholder tables in the browser.
 
 Redaction can miss things. Do not upload documents that must not be shown to third parties: with the Gemini provider the redacted text goes to Google.
+
+## Pages
+
+| Address | What it does |
+|---|---|
+| `/register`, `/login` | account by email and password (at least 8 characters) |
+| `/` | upload a contract, with consent, or try the sample |
+| `/documents` | history with search and a filter by risk level |
+| `/documents/:id` | analysis: overview, risks, chat, quality |
+| `/compare` | two versions of a contract side by side |
+| `/quality` | evaluation report |
+| `/privacy` | what is stored and what goes to Google (no sign-in needed) |
+| `/settings` | retention period, data export, account deletion |
+
+## Accounts and data
+
+- **Stored per account:** email, Argon2 password hash, the chosen retention period, and for each document the redacted text, analysis, chat and search vectors. Other users get «404 not found» for your documents.
+- **Retention:** 1, 7 or 30 days, 1 day by default (`DOC_TTL_HOURS` sets the default for users who have not chosen). The setting also applies to documents already uploaded, so shortening it deletes older ones at once. Expired documents are removed on the next access to the database.
+- **Export:** `/settings` downloads a JSON file with everything above except the password hash and the vectors. Personal data from contracts appears as placeholders: the server never had the real values to give back.
+- **Deletion:** removes the documents, chats, vectors, settings and the account after the password is entered again. Deleted SQLite rows are overwritten. Only the random ID of the deleted account is kept, so that an upload still in progress cannot save anything.
+- There is no password reset.
 
 ## Running from a clean machine
 
@@ -51,7 +72,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173, tick the consent box and click «Попробовать на примере» (try the sample).
+Open http://localhost:5173, create an account, tick the consent box and click «Попробовать на примере» (try the sample).
 
 By default the app uses a **fake LLM**: no key, no network, simple keyword-based results. It is enough to see the whole flow, but not to judge quality.
 
@@ -72,7 +93,7 @@ Variables set in the shell take precedence over `.env`.
 | `GEMINI_API_KEY` | – | required for `gemini` |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | model for analysis and chat |
 | `GEMINI_EMBED_MODEL` | `gemini-embedding-2` | embedding model |
-| `DOC_TTL_HOURS` | `24` | how long documents are kept |
+| `DOC_TTL_HOURS` | `24` | retention for users who have not chosen one in the settings |
 | `RAG_TOP_K` | `4` | clauses passed to the chat model |
 | `RAG_MIN_SCORE` | `0.65` for Gemini | below this similarity the chat refuses without calling the model |
 | `DB_PATH` | `data/app.db` | SQLite file |
@@ -102,7 +123,7 @@ Tests never call external APIs. The end-to-end test starts its own servers on po
 
 ## Evaluation
 
-18 synthetic contracts and 38 questions (30 answerable, 8 not). Model `gemini-3.5-flash-lite`, embeddings `gemini-embedding-2`, run of 2026-12-19. **Baseline:** the whole document in one prompt, without schema, segmentation or retrieval. Full report: [`eval/results/latest.md`](eval/results/latest.md).
+18 synthetic contracts and 38 questions (30 answerable, 8 not). Model `gemini-3.5-flash-lite`, embeddings `gemini-embedding-2`, latest run of 2026-12-20 (responses cached from earlier runs where the request did not change; the numbers are the same as on 2026-12-19). **Baseline:** the whole document in one prompt, without schema, segmentation or retrieval. Full report: [`eval/results/latest.md`](eval/results/latest.md).
 
 | Metric | Baseline | Pipeline |
 |---|---|---|

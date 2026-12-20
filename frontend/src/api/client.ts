@@ -13,6 +13,8 @@ export type DocumentDetail = Schemas["DocumentDetail"];
 export type ChatMessage = Schemas["ChatMessage"];
 export type EvalReport = Schemas["EvalReport"];
 export type User = Schemas["UserRead"];
+export type Settings = Schemas["Settings"];
+export type RetentionDays = Schemas["SettingsUpdate"]["retention_days"];
 export type Comparison = Schemas["CompareResponse"];
 export type RiskChange = Schemas["RiskChange"];
 export type ClauseChange = Schemas["ClauseChange"];
@@ -180,6 +182,61 @@ export function useCompare() {
       form.append("new_file", newFile);
       form.append("consent", String(consent));
       return (await request("/compare", { method: "POST", body: form })).json() as Promise<Comparison>;
+    },
+  });
+}
+
+export function useSettings() {
+  return useQuery({
+    queryKey: ["settings"],
+    queryFn: async () => (await request("/settings")).json() as Promise<Settings>,
+  });
+}
+
+export function useSaveRetention() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (days: RetentionDays) => {
+      const response = await request("/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ retention_days: days }),
+      });
+      return (await response.json()) as Settings;
+    },
+    onSuccess: (settings) => {
+      client.setQueryData(["settings"], settings);
+      // Сроки изменились, часть документов могла удалиться.
+      client.removeQueries({ queryKey: ["document"] });
+      client.removeQueries({ queryKey: keys.list });
+    },
+  });
+}
+
+/** Сохраняет на диск всё, что сервер хранит о пользователе. */
+export function useExport() {
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async () => {
+      const blob = await (await request("/export")).blob();
+      const link = window.document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "smartdocument-export.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (password: string) => {
+      await request("/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
     },
   });
 }

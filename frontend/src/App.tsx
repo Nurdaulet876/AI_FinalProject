@@ -13,6 +13,7 @@ import { DocumentRoute } from "@/pages/DocumentRoute";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { PrivacyPage } from "@/pages/PrivacyPage";
 import { QualityPage } from "@/pages/QualityPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { UploadPage } from "@/pages/UploadPage";
 
 function Layout() {
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="documents/:id" element={<DocumentRoute />} />
             <Route path="compare" element={<ComparePage />} />
             <Route path="quality" element={<QualityPage />} />
+            <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

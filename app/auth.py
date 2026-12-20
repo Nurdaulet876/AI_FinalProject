@@ -14,7 +14,9 @@ from contextlib import asynccontextmanager
 from functools import cache
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.security import OAuth2PasswordRequestForm
 from fastapi_users import (
     BaseUserManager,
     FastAPIUsers,
@@ -24,6 +26,8 @@ from fastapi_users import (
 )
 from fastapi_users.authentication import AuthenticationBackend, CookieTransport, JWTStrategy
 from fastapi_users.db import SQLAlchemyBaseUserTableUUID, SQLAlchemyUserDatabase
+from pydantic import BaseModel
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.pool import NullPool
@@ -66,6 +70,12 @@ def session_secret() -> str:
     return os.environ.get("AUTH_SECRET") or _temporary_secret()
 
 
+def _secure_delete(connection, _record) -> None:
+    cursor = connection.cursor()
+    cursor.execute("PRAGMA secure_delete = ON")
+    cursor.close()
+
+
 @asynccontextmanager
 async def database(app: FastAPI) -> AsyncIterator[None]:
     """Таблица пользователей лежит в том же файле SQLite, что и документы."""
@@ -73,6 +83,8 @@ async def database(app: FastAPI) -> AsyncIterator[None]:
     path.parent.mkdir(parents=True, exist_ok=True)
     # Без пула: соединение не привязывается к чужому циклу событий.
     engine = create_async_engine(f"sqlite+aiosqlite:///{path.as_posix()}", poolclass=NullPool)
+    # Как и в storage: удалённый email затирается, а не остаётся в файле базы.
+    event.listen(engine.sync_engine, "connect", _secure_delete)
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
@@ -138,9 +150,33 @@ router.include_router(
 )
 
 
+current_user = _users.current_user(active=True)
+
+
 @router.get("/users/me", response_model=UserRead, tags=["auth"])
-def me(user: User = Depends(_users.current_user(active=True))):
+def me(user: User = Depends(current_user)):
     return user
+
+
+class AccountDeletion(BaseModel):
+    password: str
+
+
+@router.delete("/account", status_code=204, tags=["auth"])
+async def delete_account(
+    confirmation: AccountDeletion,
+    user: User = Depends(current_user),
+    manager: UserManager = Depends(_user_manager),
+):
+    """Удаляет документы, чаты, индексы, настройки и самого пользователя. Нужен пароль."""
+    form = OAuth2PasswordRequestForm(username=user.email, password=confirmation.password)
+    if await manager.authenticate(form) is None:
+        raise HTTPException(400, "Неверный пароль")
+    # Сначала данные: если удаление пользователя сорвётся, его можно повторить.
+    await run_in_threadpool(storage.delete_owner, str(user.id))
+    await manager.delete(user)
+    logger.info("account deleted")
+    return await _backend.transport.get_logout_response()
 
 
 def current_owner(user: User = Depends(_users.current_user(active=True))) -> str:

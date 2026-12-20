@@ -1,4 +1,4 @@
-import { FileCheck2, LogOut, Moon, User } from "lucide-react";
+import { FileCheck2, LogOut, Moon, Settings, User } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Link, NavLink } from "react-router";
 
@@ -46,6 +46,11 @@ export function TopBar({ email, onLogout, onToggleTheme }: Props) {
             <DropdownMenu.Portal>
               <DropdownMenu.Content align="end" sideOffset={6} className="z-30 min-w-52 rounded-xl border border-line-hi bg-solid p-1.5 text-[13px] shadow-glow">
                 <DropdownMenu.Label className="max-w-64 truncate px-2.5 py-1.5 text-ink3">{email}</DropdownMenu.Label>
+                <DropdownMenu.Item asChild>
+                  <Link to="/settings" className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none data-[highlighted]:bg-raised">
+                    <Settings className="size-4" /> Настройки
+                  </Link>
+                </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={onLogout}
                   className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none data-[highlighted]:bg-raised"

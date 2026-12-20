@@ -62,7 +62,7 @@ export function HistoryPage() {
         />
         <div role="group" aria-label="Уровень риска" className="flex gap-1.5">
           {LEVELS.map(([value, label]) => (
-            <Button key={value} variant="outline" aria-pressed={level === value} className="aria-pressed:border-a1" onClick={() => setLevel(value)}>
+            <Button key={value} variant="outline" aria-pressed={level === value} className="aria-pressed:border-a1! aria-pressed:bg-raised!" onClick={() => setLevel(value)}>
               {label}
             </Button>
           ))}

@@ -1,7 +1,8 @@
 """SQLite: только обезличенные документы, анализы и чаты; TTL.
 
 Сюда передаётся уже обезличенный текст. Таблицу соответствий этот модуль не
-принимает и не хранит. Просроченные документы удаляются при каждом обращении.
+принимает и не хранит. Просроченные документы удаляются при каждом обращении. Срок хранения — выбранный
+владельцем (1, 7 или 30 дней), без выбора — DOC_TTL_HOURS.
 """
 
 import json
@@ -20,6 +21,7 @@ from app.segment import Clause
 
 DEFAULT_DB_PATH = Path(__file__).parents[1] / "data" / "app.db"
 DEFAULT_TTL_HOURS = 24.0
+RETENTION_DAYS = (1, 7, 30)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -46,7 +48,19 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vector BLOB NOT NULL,
     PRIMARY KEY (document_id, clause_id, model)
 );
+CREATE TABLE IF NOT EXISTS user_settings (
+    owner_id TEXT PRIMARY KEY,
+    retention_days INTEGER NOT NULL
+);
+-- Только случайный ID: чтобы загрузка, шедшая во время удаления аккаунта, ничего не сохранила.
+CREATE TABLE IF NOT EXISTS deleted_owners (
+    owner_id TEXT PRIMARY KEY
+);
 """
+
+
+class OwnerDeletedError(RuntimeError):
+    """Аккаунт удалён: для него ничего не сохраняется."""
 
 
 @dataclass(frozen=True)
@@ -60,8 +74,26 @@ class Document:
     analysis: Analysis
 
 
-def _ttl() -> timedelta:
-    return timedelta(hours=float(os.environ.get("DOC_TTL_HOURS") or DEFAULT_TTL_HOURS))
+def default_ttl_hours() -> float:
+    return float(os.environ.get("DOC_TTL_HOURS") or DEFAULT_TTL_HOURS)
+
+
+def _retention(connection: sqlite3.Connection, owner_id: str) -> int | None:
+    row = connection.execute(
+        "SELECT retention_days FROM user_settings WHERE owner_id = ?", (owner_id,)
+    ).fetchone()
+    return row["retention_days"] if row else None
+
+
+def _ttl(connection: sqlite3.Connection, owner_id: str) -> timedelta:
+    days = _retention(connection, owner_id)
+    return timedelta(days=days) if days else timedelta(hours=default_ttl_hours())
+
+
+def _require_owner(connection: sqlite3.Connection, owner_id: str) -> None:
+    """Вызывается после записи в той же транзакции: исключение её откатывает."""
+    if connection.execute("SELECT 1 FROM deleted_owners WHERE owner_id = ?", (owner_id,)).fetchone():
+        raise OwnerDeletedError
 
 
 def db_path() -> Path:
@@ -88,17 +120,20 @@ def _connect() -> Iterator[sqlite3.Connection]:
 
 
 def _delete_expired(connection: sqlite3.Connection) -> int:
-    border = time.time() - _ttl().total_seconds()
-    return connection.execute("DELETE FROM documents WHERE created_at <= ?", (border,)).rowcount
+    return connection.execute(
+        "DELETE FROM documents WHERE created_at <= ? - COALESCE("
+        " (SELECT retention_days * 86400 FROM user_settings s WHERE s.owner_id = documents.owner_id), ?)",
+        (time.time(), default_ttl_hours() * 3600),
+    ).rowcount
 
 
-def _document(row: sqlite3.Row) -> Document:
+def _document(row: sqlite3.Row, ttl: timedelta) -> Document:
     created = datetime.fromtimestamp(row["created_at"], timezone.utc)
     return Document(
         id=row["id"],
         name=row["name"],
         created_at=created,
-        expires_at=created + _ttl(),
+        expires_at=created + ttl,
         redacted_text=row["redacted_text"],
         clauses=[Clause(**clause) for clause in json.loads(row["clauses"])],
         analysis=Analysis.model_validate_json(row["analysis"]),
@@ -123,7 +158,9 @@ def save_document(
             " (:id, :owner_id, :name, :created_at, :redacted_text, :clauses, :analysis)",
             row,
         )
-    return _document(row)
+        _require_owner(connection, owner_id)
+        ttl = _ttl(connection, owner_id)
+    return _document(row, ttl)
 
 
 def get_document(document_id: str, owner_id: str) -> Document | None:
@@ -131,7 +168,8 @@ def get_document(document_id: str, owner_id: str) -> Document | None:
         row = connection.execute(
             "SELECT * FROM documents WHERE id = ? AND owner_id = ?", (document_id, owner_id)
         ).fetchone()
-    return _document(row) if row else None
+        ttl = _ttl(connection, owner_id)
+    return _document(row, ttl) if row else None
 
 
 def list_documents(owner_id: str) -> list[Document]:
@@ -141,7 +179,8 @@ def list_documents(owner_id: str) -> list[Document]:
             "SELECT * FROM documents WHERE owner_id = ? ORDER BY created_at DESC, rowid DESC",
             (owner_id,),
         ).fetchall()
-    return [_document(row) for row in rows]
+        ttl = _ttl(connection, owner_id)
+    return [_document(row, ttl) for row in rows]
 
 
 def delete_document(document_id: str, owner_id: str) -> bool:
@@ -151,6 +190,30 @@ def delete_document(document_id: str, owner_id: str) -> bool:
             "DELETE FROM documents WHERE id = ? AND owner_id = ?", (document_id, owner_id)
         )
     return cursor.rowcount > 0
+
+
+def get_retention(owner_id: str) -> int | None:
+    """Выбранный срок в днях; None — действует DOC_TTL_HOURS."""
+    with _connect() as connection:
+        return _retention(connection, owner_id)
+
+
+def set_retention(owner_id: str, days: int) -> None:
+    """Действует и на загруженные документы: вышедшие за новый срок удаляются сразу."""
+    if days not in RETENTION_DAYS:
+        raise ValueError("недопустимый срок хранения")
+    with _connect() as connection:
+        connection.execute("INSERT OR REPLACE INTO user_settings VALUES (?, ?)", (owner_id, days))
+        _require_owner(connection, owner_id)
+        _delete_expired(connection)
+
+
+def delete_owner(owner_id: str) -> None:
+    """Все документы владельца (с чатами и индексами) и его настройки."""
+    with _connect() as connection:
+        connection.execute("INSERT OR IGNORE INTO deleted_owners VALUES (?)", (owner_id,))
+        connection.execute("DELETE FROM documents WHERE owner_id = ?", (owner_id,))
+        connection.execute("DELETE FROM user_settings WHERE owner_id = ?", (owner_id,))
 
 
 def save_embeddings(document_id: str, model: str, vectors: dict[str, bytes]) -> None:

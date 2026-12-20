@@ -12,7 +12,7 @@ import sqlite3
 import tempfile
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -81,6 +81,17 @@ class CompareResponse(Comparison):
     mapping: dict[str, str]
 
 
+class Settings(BaseModel):
+    """retention_days = None: пользователь не выбирал, действует default_hours."""
+
+    retention_days: Literal[1, 7, 30] | None
+    default_hours: float
+
+
+class SettingsUpdate(BaseModel):
+    retention_days: Literal[1, 7, 30]
+
+
 class ChatRequest(BaseModel):
     question: str
 
@@ -96,6 +107,25 @@ class ChatResponse(BaseModel):
     question: str
     reply: ChatMessage
     mapping: dict[str, str]
+
+
+class ExportedDocument(BaseModel):
+    id: str
+    name: str
+    created_at: datetime
+    expires_at: datetime
+    clauses: list[ClauseOut]
+    analysis: Analysis
+    chat: list[ChatMessage]
+
+
+class Export(BaseModel):
+    """Всё, что сервер хранит о пользователе, кроме хэша пароля и векторов поиска."""
+
+    email: str
+    exported_at: datetime
+    retention_days: int | None
+    documents: list[ExportedDocument]
 
 
 class EvalMeta(BaseModel):
@@ -246,14 +276,59 @@ def upload_document(
         raise HTTPException(502, str(error)) from None
 
     # Имя файла не сохраняется: в нём бывают ФИО. Настоящее имя остаётся у браузера.
-    document = storage.save_document(
-        owner, f"Документ{suffix}", result.redacted_text, result.clauses, result.analysis
-    )
+    try:
+        document = storage.save_document(
+            owner, f"Документ{suffix}", result.redacted_text, result.clauses, result.analysis
+        )
+    except storage.OwnerDeletedError:
+        # Аккаунт удалили, пока шёл анализ.
+        raise HTTPException(401, "Нужно войти") from None
     logger.info(
         "uploaded id=%s size=%d time=%.2fs", document.id, size, time.monotonic() - started
     )
     response.headers["Cache-Control"] = "no-store"
     return {**_detail(document), "mapping": result.mapping}
+
+
+def _settings(owner: str) -> dict:
+    return {
+        "retention_days": storage.get_retention(owner),
+        "default_hours": storage.default_ttl_hours(),
+    }
+
+
+@app.get("/settings", response_model=Settings)
+def get_settings(owner: str = Depends(auth.current_owner)):
+    return _settings(owner)
+
+
+@app.patch("/settings", response_model=Settings)
+def update_settings(update: SettingsUpdate, owner: str = Depends(auth.current_owner)):
+    try:
+        storage.set_retention(owner, update.retention_days)
+    except storage.OwnerDeletedError:
+        raise HTTPException(401, "Нужно войти") from None
+    return _settings(owner)
+
+
+@app.get("/export", response_model=Export)
+def export_data(response: Response, user: auth.User = Depends(auth.current_user)):
+    owner = str(user.id)
+    documents = [
+        {
+            **_detail(document),
+            "chat": [{"role": role, **content} for role, content in storage.get_chat(document.id)],
+        }
+        for document in storage.list_documents(owner)
+    ]
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Disposition"] = 'attachment; filename="smartdocument-export.json"'
+    return {
+        "email": user.email,
+        "exported_at": datetime.now(timezone.utc),
+        "retention_days": storage.get_retention(owner),
+        "documents": documents,
+    }
 
 
 @app.post("/compare", response_model=CompareResponse)
