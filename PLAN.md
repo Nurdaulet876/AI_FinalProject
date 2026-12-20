@@ -80,7 +80,7 @@ frontend/src/
     tabs/OverviewTab.tsx    # противоречия, суммы, сроки, обязанности, стороны
     tabs/RisksTab.tsx       # риски с фильтрами (все / серьёзные / средние / не подтверждены)
     tabs/ChatTab.tsx        # чат: подсказки, источники, индикатор набора
-    tabs/QualityTab.tsx     # baseline vs пайплайн
+    QualityReport.tsx       # baseline vs пайплайн, только на странице /quality
     PrivacyNotice.tsx       # что происходит с данными, кнопка «Удалить документ»
   e2e/
 data/

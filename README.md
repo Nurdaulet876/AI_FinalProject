@@ -33,9 +33,9 @@ Redaction can miss things. Do not upload documents that must not be shown to thi
 | `/register`, `/login` | account by email and password (at least 8 characters) |
 | `/` | upload a contract, with consent, or try the sample |
 | `/documents` | history with search and a filter by risk level |
-| `/documents/:id` | analysis: overview, risks, chat, quality |
+| `/documents/:id` | analysis: overview, risks, chat |
 | `/compare` | two versions of a contract side by side |
-| `/quality` | evaluation report |
+| `/quality` | quality of the system on the synthetic test set (not a score of your document) |
 | `/privacy` | what is stored and what goes to Anthropic and Google (no sign-in needed) |
 | `/settings` | retention period, data export, account deletion |
 

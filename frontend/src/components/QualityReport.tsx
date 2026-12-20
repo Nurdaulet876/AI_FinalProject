@@ -58,7 +58,7 @@ function Row({ metric }: { metric: Metric }) {
   );
 }
 
-export function QualityTab() {
+export function QualityReport() {
   const report = useEvalReport();
   if (report.isPending) return <p className="py-16 text-center text-ink3">Загружаю отчёт…</p>;
   if (report.isError) return <ErrorState message={report.error.message} onRetry={() => void report.refetch()} />;

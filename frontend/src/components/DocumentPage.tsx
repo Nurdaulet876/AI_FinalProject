@@ -7,7 +7,6 @@ import { PrivacyNotice } from "@/components/PrivacyNotice";
 import { RiskSummary } from "@/components/RiskSummary";
 import { ChatTab } from "@/components/tabs/ChatTab";
 import { OverviewTab } from "@/components/tabs/OverviewTab";
-import { QualityTab } from "@/components/tabs/QualityTab";
 import { RisksTab } from "@/components/tabs/RisksTab";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,7 +49,6 @@ export function DocumentPage({ document, deleting, onDelete }: Props) {
                 Риски <span className="rounded-full bg-bad-bg px-1.5 text-[10.5px] text-bad">{analysis.risks.length}</span>
               </TabsTrigger>
               <TabsTrigger value="chat">Чат</TabsTrigger>
-              <TabsTrigger value="quality">Качество</TabsTrigger>
             </TabsList>
             {tab === "overview" && (
               <Button variant="outline" size="sm" className="ml-auto" onClick={() => download(document)}>
@@ -68,9 +66,6 @@ export function DocumentPage({ document, deleting, onDelete }: Props) {
             {/* Не размонтируется: ожидающий вопрос не теряется при переключении вкладок. */}
             <TabsContent value="chat" forceMount className="data-[state=inactive]:hidden">
               <ChatTab documentId={document.id} mapping={mapping} sample={secrets?.name === SAMPLE_NAME} onJump={jump} />
-            </TabsContent>
-            <TabsContent value="quality">
-              <QualityTab />
             </TabsContent>
           </div>
         </Tabs>
