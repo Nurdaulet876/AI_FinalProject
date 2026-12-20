@@ -58,4 +58,30 @@ describe("ChatTab", () => {
     removeSecrets("doc");
     expect(loadChatMapping("doc")).toEqual({});
   });
+
+  it("при перегрузке показывает кнопку «Повторить», она отправляет тот же вопрос", async () => {
+    const history: object[] = [];
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      if (init?.method !== "POST") return Response.json(history);
+      sent.push(JSON.parse(init.body as string).question);
+      if (sent.length === 1) return Response.json({ detail: "Сервис ИИ сейчас перегружен." }, { status: 503 });
+      history.push({ role: "bot", text: "Ответ готов", found: true, citations: [] });
+      return Response.json({ question: sent[1], mapping: {}, reply: history[0] });
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatTab documentId="doc" mapping={{}} sample={false} onJump={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "Какая пеня?" } });
+    fireEvent.submit(input.closest("form")!);
+    fireEvent.click(await screen.findByRole("button", { name: "Повторить" }));
+
+    await screen.findByText("Ответ готов");
+    expect(sent).toEqual(["Какая пеня?", "Какая пеня?"]);
+    expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
+  });
 });

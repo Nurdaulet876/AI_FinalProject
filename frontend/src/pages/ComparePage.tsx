@@ -45,7 +45,7 @@ export function ComparePage() {
       <label className="mb-4 flex items-start gap-2.5 text-[13px] text-ink2">
         <Checkbox className="mt-0.5" checked={consent} onCheckedChange={(v) => setConsent(v === true)} />
         <span>
-          Понимаю, что обезличенный текст анализируется сервисом Google. Я не загружаю документы, которые нельзя
+          Понимаю, что обезличенный текст анализируется внешними ИИ-сервисами (Anthropic, Google). Я не загружаю документы, которые нельзя
           показывать третьим лицам.
         </span>
       </label>

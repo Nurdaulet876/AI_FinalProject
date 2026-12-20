@@ -25,7 +25,7 @@ from app import auth, rag, storage
 from app.compare import compare_texts
 from app.analyze import AnalysisError, analyze_text
 from app.extract import ExtractionError, extract_text
-from app.llm import LLMError, get_llm
+from app.llm import LLMError, LLMRateLimitError, LLMUnavailableError, get_llm
 from app.schemas import Analysis, Citation, Comparison
 
 # Уже заданные переменные окружения важнее значений из .env.
@@ -212,6 +212,16 @@ async def _hide_unexpected_errors(request: Request, call_next):
         return JSONResponse({"detail": "Внутренняя ошибка сервера"}, status_code=500)
 
 
+def _model_error(error: Exception) -> HTTPException:
+    """Пользователю — понятный текст; код и статус провайдера остаются в логе."""
+    if not isinstance(error, LLMError):
+        return HTTPException(502, str(error))
+    logger.warning("llm failed: %s", error)
+    if isinstance(error, LLMRateLimitError):
+        return HTTPException(429, error.public)
+    return HTTPException(503 if isinstance(error, LLMUnavailableError) else 502, error.public)
+
+
 def _require_consent(consent: str) -> None:
     if consent != "true":
         raise HTTPException(400, "Нужно согласие на анализ обезличенного текста (consent=true)")
@@ -273,7 +283,7 @@ def upload_document(
         result = analyze_text(text, get_llm(cache=False))
     except (AnalysisError, LLMError) as error:
         logger.warning("analysis failed type=%s size=%d", type(error).__name__, size)
-        raise HTTPException(502, str(error)) from None
+        raise _model_error(error) from None
 
     # Имя файла не сохраняется: в нём бывают ФИО. Настоящее имя остаётся у браузера.
     try:
@@ -349,7 +359,7 @@ def compare_documents(
         comparison, mapping = compare_texts(old_text, new_text, get_llm(cache=False))
     except (AnalysisError, LLMError) as error:
         logger.warning("compare failed type=%s size=%d", type(error).__name__, old_size + new_size)
-        raise HTTPException(502, str(error)) from None
+        raise _model_error(error) from None
     logger.info("compared size=%d time=%.2fs", old_size + new_size, time.monotonic() - started)
     response.headers["Cache-Control"] = "no-store"
     return {**comparison.model_dump(), "mapping": mapping}
@@ -402,7 +412,7 @@ def ask(
 
     started = time.monotonic()
     try:
-        result = rag.answer(document, question, get_llm(cache=False))
+        result = rag.answer(document, question, get_llm(cache=False, interactive=True))
         reply = {
             "text": result.text,
             "found": result.found,
@@ -411,7 +421,7 @@ def ask(
         storage.add_messages(document_id, [("user", {"text": result.question}), ("bot", reply)])
     except (rag.RagError, LLMError) as error:
         logger.warning("chat failed id=%s type=%s", document_id, type(error).__name__)
-        raise HTTPException(502, str(error)) from None
+        raise _model_error(error) from None
     except sqlite3.IntegrityError:
         # Документ удалили, пока готовился ответ.
         raise HTTPException(404, "Документ не найден") from None

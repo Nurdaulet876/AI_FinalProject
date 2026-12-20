@@ -122,7 +122,7 @@ def answer(document: storage.Document, question: str, llm: LLM) -> Answer:
     clauses, matrix = ensure_index(document, llm)
     query = np.asarray(llm.embed([question], "query")[0], dtype=np.float32)
     hits = search(query, matrix, config.rag_top_k())
-    min_score = config.rag_min_score(llm.name)
+    min_score = config.rag_min_score(llm.embed_name)
     # Порог проверяется по лучшему пункту: если он пройден, модель получает весь top-k.
     found = [clauses[i] for i, _ in hits] if hits and hits[0][1] >= min_score else []
     logger.info(

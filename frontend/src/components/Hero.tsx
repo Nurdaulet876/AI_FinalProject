@@ -47,7 +47,7 @@ export function Hero({ consent, onConsentChange, onFile }: Props) {
         <label className="mx-auto mb-4 flex max-w-[620px] items-start gap-2.5 text-left text-[13px] text-ink2">
           <Checkbox className="mt-0.5" checked={consent} onCheckedChange={(v) => onConsentChange(v === true)} />
           <span>
-            Понимаю, что обезличенный текст анализируется сервисом Google. Я не загружаю документы, которые нельзя
+            Понимаю, что обезличенный текст анализируется внешними ИИ-сервисами (Anthropic, Google). Я не загружаю документы, которые нельзя
             показывать третьим лицам.
           </span>
         </label>

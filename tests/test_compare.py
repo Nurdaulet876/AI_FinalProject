@@ -214,7 +214,7 @@ def test_comparison_is_returned_and_not_stored(client, environment, caplog, capf
 
 def test_model_failure_is_502(client, monkeypatch):
     sign_in(client)
-    monkeypatch.setattr(api, "get_llm", lambda cache: FakeLLM(response="{"))
+    monkeypatch.setattr(api, "get_llm", lambda **options: FakeLLM(response="{"))
 
     assert post(client).status_code == 502
 

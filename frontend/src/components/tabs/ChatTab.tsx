@@ -1,7 +1,7 @@
 import { Send, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { useAsk, useChat, type ChatMessage } from "@/api/client";
+import { ApiError, useAsk, useChat, type ChatMessage } from "@/api/client";
 import { ClauseRef, type Jump } from "@/components/ClauseRef";
 import { ErrorState } from "@/components/ErrorState";
 import { GroundingBadge } from "@/components/GroundingBadge";
@@ -16,6 +16,8 @@ const SAMPLE_SUGGESTIONS = [
   "Какая пеня за просрочку оплаты?",
 ];
 const SUGGESTIONS = ["Какие штрафы?", "Как расторгнуть договор?", "Когда платить?"];
+// Временные сбои: сеть, лимит, ошибка или перегрузка сервиса. Остальное повтор не исправит.
+const RETRYABLE = [0, 429, 500, 502, 503, 504];
 
 type Props = { documentId: string; mapping: Mapping; sample: boolean; onJump: Jump };
 
@@ -54,6 +56,7 @@ export function ChatTab({ documentId, mapping, sample, onJump }: Props) {
     send(input);
   };
   const error = ask.error;
+  const retryable = error instanceof ApiError && RETRYABLE.includes(error.status);
 
   return (
     <div className="flex h-[calc(100vh-380px)] min-h-[390px] flex-col">
@@ -98,9 +101,16 @@ export function ChatTab({ documentId, mapping, sample, onJump }: Props) {
         )}
       </div>
       {error && (
-        <p role="alert" className="mb-1.5 text-xs text-bad">
-          {error.message}
-        </p>
+        <div className="mb-1.5 flex items-center gap-2">
+          <p role="alert" className="text-xs text-bad">
+            {error.message}
+          </p>
+          {retryable && (
+            <Button type="button" size="xs" variant="outline" onClick={() => send(ask.variables ?? "")}>
+              Повторить
+            </Button>
+          )}
+        </div>
       )}
       <div className="mb-2.5 flex flex-wrap gap-1.5">
         {(sample ? SAMPLE_SUGGESTIONS : SUGGESTIONS).map((question) => (

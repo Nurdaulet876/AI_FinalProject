@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import api, storage
-from app.llm import CachedLLM, FakeLLM, GeminiLLM, get_llm
+from app.llm import CachedLLM, FakeLLM, GeminiLLM, LLMError, LLMRateLimitError, LLMUnavailableError, get_llm
 
 DATA = Path(__file__).parents[1] / "data"
 GOLD = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((DATA / "gold").glob("*.json"))]
@@ -144,7 +144,7 @@ def test_temporary_file_is_removed(client, environment):
 
 
 def test_model_failure_saves_nothing(client, monkeypatch):
-    monkeypatch.setattr(api, "get_llm", lambda cache: FakeLLM(response="{"))
+    monkeypatch.setattr(api, "get_llm", lambda **options: FakeLLM(response="{"))
 
     assert upload(client).status_code == 502
     assert client.get("/documents").json() == []
@@ -221,7 +221,7 @@ def test_chat_of_missing_document(client):
 
 def test_chat_model_failure_saves_nothing(client, monkeypatch):
     document_id = upload(client).json()["id"]
-    monkeypatch.setattr(api, "get_llm", lambda cache: FakeLLM(response="{"))
+    monkeypatch.setattr(api, "get_llm", lambda **options: FakeLLM(response="{"))
 
     assert ask(client, document_id, "Какая пеня в день?").status_code == 502
     assert client.get(f"/documents/{document_id}/chat").json() == []
@@ -257,3 +257,47 @@ def test_missing_or_broken_eval_report_is_404(client, tmp_path, monkeypatch, con
 
     assert response.status_code == 404
     assert "run_eval" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "error, status",
+    [
+        (LLMUnavailableError("Claude API: ошибка 529 overloaded_error"), 503),
+        (LLMRateLimitError("Gemini API: ошибка 429 RESOURCE_EXHAUSTED"), 429),
+        (LLMError("Не задан ANTHROPIC_API_KEY"), 502),
+    ],
+    ids=["overloaded", "rate-limit", "other"],
+)
+def test_chat_model_failure_is_friendly_and_can_be_retried(client, monkeypatch, caplog, error, status):
+    document = upload(client).json()["id"]
+    requested = []
+
+    def failing(**options):
+        requested.append(options)
+        return FakeLLM(error=error)
+
+    monkeypatch.setattr(api, "get_llm", failing)
+    question = {"question": "Какая пеня?"}
+    response = client.post(f"/documents/{document}/chat", json=question)
+
+    assert response.status_code == status
+    assert response.json() == {"detail": error.public}
+    assert str(error) in caplog.text and "Какая пеня" not in caplog.text
+    assert requested == [{"cache": False, "interactive": True}]
+    assert client.get(f"/documents/{document}/chat").json() == []
+
+    # Повтор того же вопроса после сбоя: в истории одна пара сообщений.
+    monkeypatch.setattr(api, "get_llm", lambda **options: FakeLLM())
+    assert client.post(f"/documents/{document}/chat", json=question).status_code == 200
+    assert len(client.get(f"/documents/{document}/chat").json()) == 2
+
+
+def test_upload_during_overload_is_friendly(client, monkeypatch):
+    error = LLMUnavailableError("Claude API: ошибка 529 overloaded_error")
+    monkeypatch.setattr(api, "get_llm", lambda **options: FakeLLM(error=error))
+
+    response = upload(client)
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": error.public}
+    assert client.get("/documents").json() == []

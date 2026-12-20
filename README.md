@@ -24,7 +24,7 @@ Personal data is replaced with placeholders **before** anything is sent to the L
 7. Upload is rejected without explicit consent. Logs contain no contract text or questions.
 8. Every document belongs to an account. The server stores the account email and an Argon2 password hash ([FastAPI Users](https://github.com/fastapi-users/fastapi-users)); the session is an httpOnly cookie valid for 24 hours. Signing out clears the placeholder tables in the browser.
 
-Redaction can miss things. Do not upload documents that must not be shown to third parties: with the Gemini provider the redacted text goes to Google.
+Redaction can miss things. Do not upload documents that must not be shown to third parties: with the Claude provider the redacted text goes to Anthropic (and, for chat search, to Google), with the Gemini provider to Google.
 
 ## Pages
 
@@ -36,7 +36,7 @@ Redaction can miss things. Do not upload documents that must not be shown to thi
 | `/documents/:id` | analysis: overview, risks, chat, quality |
 | `/compare` | two versions of a contract side by side |
 | `/quality` | evaluation report |
-| `/privacy` | what is stored and what goes to Google (no sign-in needed) |
+| `/privacy` | what is stored and what goes to Anthropic and Google (no sign-in needed) |
 | `/settings` | retention period, data export, account deletion |
 
 ## Accounts and data
@@ -76,6 +76,20 @@ Open http://localhost:5173, create an account, tick the consent box and click «
 
 By default the app uses a **fake LLM**: no key, no network, simple keyword-based results. It is enough to see the whole flow, but not to judge quality.
 
+### Using Claude
+
+Claude does the generation (analysis, chat, comparison and the evaluation judge). Embeddings for chat search stay on Gemini, so chat needs both keys. Create a file named `.env` in the project root (it is ignored by Git):
+
+```
+LLM_PROVIDER=claude
+ANTHROPIC_API_KEY=your-key
+GEMINI_API_KEY=your-key
+```
+
+In the chat a failed request is tried at most twice (pause up to 3 seconds); then the user sees a plain message and a «Повторить» (retry) button. Status codes and request IDs go to the server log only.
+
+The provider was added because the free Gemini tier often answered 503 (overloaded). It has not been evaluated yet: the numbers below are for Gemini.
+
 ### Using Gemini
 
 Create a file named `.env` in the project root (it is ignored by Git):
@@ -89,9 +103,11 @@ Variables set in the shell take precedence over `.env`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLM_PROVIDER` | `fake` | `fake` or `gemini` |
-| `GEMINI_API_KEY` | – | required for `gemini` |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | model for analysis and chat |
+| `LLM_PROVIDER` | `fake` | `fake`, `claude` or `gemini` |
+| `ANTHROPIC_API_KEY` | – | required for `claude` |
+| `CLAUDE_MODEL` | `claude-haiku-5-5` | Claude model for analysis and chat; the chat also sends `effort`, so pick a model that supports it |
+| `GEMINI_API_KEY` | – | required for `gemini`, and for chat with `claude` |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model for analysis and chat |
 | `GEMINI_EMBED_MODEL` | `gemini-embedding-2` | embedding model |
 | `DOC_TTL_HOURS` | `24` | retention for users who have not chosen one in the settings |
 | `RAG_TOP_K` | `4` | clauses passed to the chat model |
@@ -190,7 +206,7 @@ The set is small and the matching thresholds were tuned on it, so these numbers 
 
 ## Libraries
 
-**Backend:** FastAPI, Uvicorn, python-multipart, python-dotenv, pdfplumber, python-docx, Natasha, google-genai, NumPy, SQLite (standard library), pytest, httpx, fpdf2.
+**Backend:** FastAPI, Uvicorn, python-multipart, python-dotenv, pdfplumber, python-docx, Natasha, anthropic, google-genai, NumPy, SQLite (standard library), pytest, httpx, fpdf2.
 
 **Frontend:** React, Vite, TypeScript, Tailwind CSS, shadcn/ui (Radix UI), lucide-react, TanStack Query, openapi-typescript, Vitest, Testing Library, Playwright.
 

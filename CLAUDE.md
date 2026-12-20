@@ -1,10 +1,10 @@
 # CLAUDE.md — инструкции для агента
 
 ## Проект
-SmartDocument AI: анализ договоров (PDF/DOCX/TXT) через Gemini API, со ссылками на пункты, проверкой цитат и RAG-чатом. Персональные данные обезличиваются до отправки в LLM и до сохранения. Полный план — в PLAN.md, читай его в начале каждой сессии. Дизайн фронтенда — `docs/ui-reference.html`.
+SmartDocument AI: анализ договоров (PDF/DOCX/TXT) через Claude или Gemini API, со ссылками на пункты, проверкой цитат и RAG-чатом. Персональные данные обезличиваются до отправки в LLM и до сохранения. Полный план — в PLAN.md, читай его в начале каждой сессии. Дизайн фронтенда — `docs/ui-reference.html`.
 
 ## Стек
-Backend: Python 3.11+, FastAPI, pdfplumber, python-docx, Natasha, google-genai SDK, SQLite, pytest.
+Backend: Python 3.11+, FastAPI, pdfplumber, python-docx, Natasha, anthropic SDK, google-genai SDK, SQLite, pytest.
 Frontend (`frontend/`): React + Vite + TypeScript, Tailwind CSS, shadcn/ui, lucide-react, TanStack Query, Vitest, Playwright.
 
 ## Правила работы
@@ -14,9 +14,11 @@ Frontend (`frontend/`): React + Vite + TypeScript, Tailwind CSS, shadcn/ui, luci
 - После изменений запускай тесты и показывай результат.
 
 ## LLM и ключи
-- LLM вызывается только через `app/llm.py`. Провайдер — из `LLM_PROVIDER` (`gemini` или `fake`); по умолчанию и во всех тестах — `fake`.
-- Ключ только из `GEMINI_API_KEY`. Никогда не пиши ключи в код, тесты, логи или коммиты.
-- Фронтенд не обращается к Gemini напрямую, только к нашему API.
+- LLM вызывается только через `app/llm.py`. Провайдер — из `LLM_PROVIDER` (`claude`, `gemini` или `fake`); по умолчанию и во всех тестах — `fake`. Модель Claude — `CLAUDE_MODEL` (по умолчанию `claude-haiku-5-5`); эмбеддинги и при `claude` делает Gemini.
+- Ключи только из `ANTHROPIC_API_KEY` и `GEMINI_API_KEY`. Никогда не пиши ключи в код, тесты, логи или коммиты.
+- Фронтенд не обращается к Claude и Gemini напрямую, только к нашему API.
+- Настоящую модель (Claude или Gemini) не вызывай без моего разрешения.
+- Пользователю — понятное сообщение (`LLMError.public`); код, статус и request ID — только в лог сервера.
 
 ## Персональные данные (не нарушать)
 - В LLM уходит только текст после `app/redact.py`. Это касается и документов, и вопросов в чате.
