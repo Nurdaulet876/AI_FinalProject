@@ -60,6 +60,17 @@ export function loadSecrets(documentId: string): Secrets | null {
   }
 }
 
+/** Выход из аккаунта: стираются таблицы всех документов этой вкладки. */
+export function removeAllSecrets(): void {
+  try {
+    Object.keys(sessionStorage)
+      .filter((name) => name.startsWith("smartdocument"))
+      .forEach((name) => sessionStorage.removeItem(name));
+  } catch {
+    // Нечего удалять.
+  }
+}
+
 export function removeSecrets(documentId: string): void {
   try {
     sessionStorage.removeItem(key(documentId));

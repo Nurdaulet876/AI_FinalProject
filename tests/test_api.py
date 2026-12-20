@@ -19,8 +19,7 @@ def environment(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "fake")
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.delenv("DOC_TTL_HOURS", raising=False)
-    # Весь этот файл проверяет режим без входа; режим с входом — в test_auth.py.
-    monkeypatch.delenv("AUTH_REQUIRED", raising=False)
+    monkeypatch.setenv("AUTH_SECRET", "test-secret-" + "x" * 32)
     temporary = tmp_path / "uploads"
     temporary.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temporary))
@@ -29,7 +28,12 @@ def environment(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client():
+    """Клиент с выполненным входом; изоляция и отказ без входа — в test_auth.py."""
     with TestClient(api.app) as client:
+        credentials = {"email": "user@example.com", "password": "correct-horse-battery"}
+        assert client.post("/auth/register", json=credentials).status_code == 201
+        login = {"username": credentials["email"], "password": credentials["password"]}
+        assert client.post("/auth/login", data=login).status_code == 204
         yield client
 
 
@@ -80,10 +84,19 @@ def test_mapping_and_personal_data_are_not_stored(client, environment, gold):
         assert value.encode() not in stored
 
 
-def test_without_auth_documents_belong_to_local(client):
-    document_id = upload(client).json()["id"]
+@pytest.mark.parametrize("path", sorted((DATA / "docs").glob("*_*")), ids=lambda path: path.name)
+def test_list_shows_type_and_number_of_risks(client, path):
+    body = upload(client, path.read_bytes(), path.name).json()
 
-    assert storage.get_document(document_id, storage.LOCAL_OWNER) is not None
+    (summary,) = client.get("/documents").json()
+
+    assert summary["doc_type"] == path.name.split("_")[0]
+    assert summary["risk_count"] == len(body["analysis"]["risks"])
+
+
+@pytest.mark.parametrize("text", ["1. Расчёт производится ежемесячно.", "Просто письмо"])
+def test_unknown_document_type_is_other(client, text):
+    assert upload(client, text).json()["doc_type"] == "other"
 
 
 def test_file_name_is_not_stored(client, environment):

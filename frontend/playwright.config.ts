@@ -17,7 +17,7 @@ export default defineConfig({
     {
       command: `"${python}" -m uvicorn app.api:app --port ${API}`,
       cwd: root,
-      url: `http://127.0.0.1:${API}/documents`,
+      url: `http://127.0.0.1:${API}/openapi.json`,
       env: { LLM_PROVIDER: "fake", DB_PATH: path.join(mkdtempSync(path.join(tmpdir(), "sdai-e2e-")), "e2e.db") },
       reuseExistingServer: false,
     },

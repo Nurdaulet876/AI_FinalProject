@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 from functools import cache
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi_users import (
     BaseUserManager,
     FastAPIUsers,
@@ -143,12 +143,6 @@ def me(user: User = Depends(_users.current_user(active=True))):
     return user
 
 
-def current_owner(
-    user: User | None = Depends(_users.current_user(active=True, optional=True)),
-) -> str:
-    """Чьи документы видит запрос. 401, если вход обязателен, а пользователя нет."""
-    if not config.auth_required():
-        return storage.LOCAL_OWNER
-    if user is None:
-        raise HTTPException(401, "Нужно войти")
+def current_owner(user: User = Depends(_users.current_user(active=True))) -> str:
+    """Чьи документы видит запрос. Без входа — 401."""
     return str(user.id)

@@ -62,7 +62,7 @@ app/
   analyze.py      # анализ со structured output
   grounding.py    # проверка цитат
   rag.py          # индекс, поиск, ответ
-  storage.py      # SQLite: обезличенные документы, анализы, чаты; TTL; owner_id="local" — режим AUTH_REQUIRED=false
+  storage.py      # SQLite: обезличенные документы, анализы, чаты; TTL; owner_id="local" — режим AUTH_REQUIRED=false (убран в сессии 12)
   auth.py         # аккаунты (FastAPI Users): регистрация, вход, владелец запроса
   api.py          # FastAPI
 frontend/src/
@@ -139,7 +139,7 @@ README.md PLAN.md CLAUDE.md DECISIONS.md REFLECTION.md .env.example
    - сессия — JWT на 24 часа в httpOnly-cookie (`SameSite=Lax`; `Secure` при `COOKIE_SECURE=true`, для HTTPS);
    - документы и чат видит только владелец; чужой документ → 404, без входа → 401;
    - email и пароль не попадают в логи;
-   - вход обязателен при `AUTH_REQUIRED=true`; при `false` (по умолчанию до сессии 12) все документы общие.
+   - ~~вход обязателен при `AUTH_REQUIRED=true`; при `false` (по умолчанию до сессии 12) все документы общие.~~ С сессии 12 вход обязателен всегда.
 
 Для публичного запуска (вне курса) дополнительно: платный уровень Gemini или Vertex AI, хостинг базы в РК, политика конфиденциальности, проверка юристом.
 

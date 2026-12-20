@@ -22,11 +22,6 @@ def _flag(name: str) -> bool:
     return (os.environ.get(name) or "").strip().lower() in ("1", "true", "yes")
 
 
-def auth_required() -> bool:
-    """AUTH_REQUIRED: обязателен ли вход. Пока false, все документы общие (owner_id="local")."""
-    return _flag("AUTH_REQUIRED")
-
-
 def cookie_secure() -> bool:
     """COOKIE_SECURE: cookie только по HTTPS. Локально сервер работает по http."""
     return _flag("COOKIE_SECURE")

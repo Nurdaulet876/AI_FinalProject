@@ -20,8 +20,6 @@ from app.segment import Clause
 
 DEFAULT_DB_PATH = Path(__file__).parents[1] / "data" / "app.db"
 DEFAULT_TTL_HOURS = 24.0
-# Владелец документов, пока вход не обязателен (AUTH_REQUIRED=false).
-LOCAL_OWNER = "local"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (

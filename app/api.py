@@ -7,6 +7,7 @@
 
 import logging
 import os
+import re
 import sqlite3
 import tempfile
 import time
@@ -42,6 +43,15 @@ if not logger.handlers:
 logging.getLogger("pdfminer").setLevel(logging.ERROR)
 
 
+DocType = Literal["rent", "service", "invoice", "other"]
+# Порядок важен: «счёт за услуги» — это счёт, а не договор услуг.
+_DOC_TYPES: tuple[tuple[DocType, re.Pattern[str]], ...] = (
+    ("invoice", re.compile(r"\b(сч[её]т|invoice)\b", re.IGNORECASE)),
+    ("rent", re.compile(r"\b(аренд|найм|lease\b|rental\b)", re.IGNORECASE)),
+    ("service", re.compile(r"\b(услуг|подряд|разработк|выполнени\w* работ|service|subscription)", re.IGNORECASE)),
+)
+
+
 class ClauseOut(BaseModel):
     clause_id: str
     text: str
@@ -53,6 +63,8 @@ class DocumentSummary(BaseModel):
     created_at: datetime
     expires_at: datetime
     risk_score: int
+    risk_count: int
+    doc_type: DocType
 
 
 class DocumentDetail(DocumentSummary):
@@ -114,6 +126,12 @@ class EvalReport(BaseModel):
     judge: EvalJudge
 
 
+def _doc_type(text: str) -> DocType:
+    """Тип по заголовку (первые строки). Только для списка, на анализ не влияет."""
+    title = " ".join([line for line in text.splitlines() if line.strip()][:3])
+    return next((kind for kind, pattern in _DOC_TYPES if pattern.search(title)), "other")
+
+
 def _summary(document: storage.Document) -> dict:
     return {
         "id": document.id,
@@ -121,6 +139,8 @@ def _summary(document: storage.Document) -> dict:
         "created_at": document.created_at,
         "expires_at": document.expires_at,
         "risk_score": document.analysis.risk_score,
+        "risk_count": len(document.analysis.risks),
+        "doc_type": _doc_type(document.redacted_text),
     }
 
 

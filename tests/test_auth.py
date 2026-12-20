@@ -19,7 +19,6 @@ EMAIL_A, EMAIL_B = "anna@example.com", "boris@example.com"
 def environment(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "fake")
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
-    monkeypatch.setenv("AUTH_REQUIRED", "true")
     monkeypatch.setenv("AUTH_SECRET", "test-secret-" + "x" * 32)
     monkeypatch.delenv("DOC_TTL_HOURS", raising=False)
     return tmp_path / "test.db"

@@ -21,6 +21,7 @@ Personal data is replaced with placeholders **before** anything is sent to the L
 5. Chat questions are redacted the same way before they reach the LLM.
 6. SQLite holds only redacted text and results. Documents are deleted after `DOC_TTL_HOURS` (24 by default) or on request. The original file name is not stored.
 7. Upload is rejected without explicit consent. Logs contain no contract text or questions.
+8. Every document belongs to an account. The server stores the account email and an Argon2 password hash ([FastAPI Users](https://github.com/fastapi-users/fastapi-users)); the session is an httpOnly cookie valid for 24 hours. Signing out clears the placeholder tables in the browser.
 
 Redaction can miss things. Do not upload documents that must not be shown to third parties: with the Gemini provider the redacted text goes to Google.
 
@@ -74,6 +75,8 @@ Variables set in the shell take precedence over `.env`.
 | `RAG_TOP_K` | `4` | clauses passed to the chat model |
 | `RAG_MIN_SCORE` | `0.65` for Gemini | below this similarity the chat refuses without calling the model |
 | `DB_PATH` | `data/app.db` | SQLite file |
+| `AUTH_SECRET` | random at startup | signs session cookies; if empty, a restart signs everyone out |
+| `COOKIE_SECURE` | `false` | set `true` behind HTTPS |
 | `LLM_CACHE_DIR` | `.cache/llm` for eval | cache of model responses |
 
 ### Command line
@@ -147,7 +150,7 @@ After the first run we reviewed disputed gold labels against the contract texts 
 - Silent acceptance clauses may be flagged as vague wording.
 - The evaluation used `gemini-3.5-flash-lite` because of free-tier limits (5 requests per minute and 20 per day for `gemini-3.8-flash`), so numbers for the default model are unknown.
 - Similarity of answerable and unanswerable questions overlaps, so most refusals rely on the model itself.
-- Single local user, no authentication; not intended for public deployment.
+- Sign-in by email and password, but no password reset and no brute-force protection; not intended for public deployment.
 
 ## Libraries
 

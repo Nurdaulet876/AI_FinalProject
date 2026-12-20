@@ -1,21 +1,11 @@
-import { useEffect, useState } from "react";
-
 import type { DocumentDetail } from "@/api/client";
+import { RiskRing } from "@/components/RiskRing";
 import { allItems, isHeading, isVerified, plural, riskLevel, summarize } from "@/lib/present";
-
-const CIRCLE = 2 * Math.PI * 52;
 
 export function RiskSummary({ document, name }: { document: DocumentDetail; name: string }) {
   const { analysis, clauses, risk_score: score } = document;
   const level = riskLevel(score);
   const items = allItems(analysis);
-
-  // Кольцо сначала пустое, затем заполняется переходом CSS.
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(score));
-    return () => cancelAnimationFrame(frame);
-  }, [score]);
 
   const high = analysis.risks.filter((r) => r.severity === "high").length;
   const total = analysis.risks.length;
@@ -30,27 +20,7 @@ export function RiskSummary({ document, name }: { document: DocumentDetail; name
 
   return (
     <section className="animate-up mb-4 grid grid-cols-[auto_1fr] items-center gap-7 rounded-[20px] border bg-surface px-6 py-6 shadow-glow max-[980px]:grid-cols-1">
-      <div className="relative size-[120px]" role="img" aria-label={`Оценка риска ${score} из 100`}>
-        <svg width="120" height="120" className="-rotate-90">
-          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" strokeWidth="9" />
-          <circle
-            cx="60"
-            cy="60"
-            r="52"
-            fill="none"
-            stroke={level.color}
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeDasharray={CIRCLE}
-            strokeDashoffset={CIRCLE * (1 - shown / 100)}
-            className="transition-[stroke-dashoffset] duration-1000 ease-[cubic-bezier(.2,.8,.2,1)]"
-          />
-        </svg>
-        <div className="absolute inset-0 grid place-content-center text-center">
-          <b className="text-3xl leading-none tracking-tight">{score}</b>
-          <small className="mt-1 text-[11px] text-ink3">из 100</small>
-        </div>
-      </div>
+      <RiskRing score={score} />
       <div className="min-w-0">
         <div className="font-mono text-xs tracking-wider uppercase" style={{ color: level.color }}>
           ● {level.label}

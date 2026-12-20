@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { loadChatMapping, loadSecrets, mask, saveChatMapping, saveSecrets } from "@/lib/unmask";
+import { loadChatMapping, loadSecrets, mask, removeAllSecrets, saveChatMapping, saveSecrets } from "@/lib/unmask";
 
 import type { components } from "./schema";
 
@@ -12,6 +12,7 @@ export type DocumentSummary = Schemas["DocumentSummary"];
 export type DocumentDetail = Schemas["DocumentDetail"];
 export type ChatMessage = Schemas["ChatMessage"];
 export type EvalReport = Schemas["EvalReport"];
+export type User = Schemas["UserRead"];
 type ChatResponse = Schemas["ChatResponse"];
 type UploadResponse = Schemas["UploadResponse"];
 
@@ -24,6 +25,20 @@ export class ApiError extends Error {
   }
 }
 
+const AUTH_ERRORS: Record<string, string> = {
+  LOGIN_BAD_CREDENTIALS: "Неверный email или пароль",
+  REGISTER_USER_ALREADY_EXISTS: "Пользователь с таким email уже есть",
+};
+
+function errorText(status: number, detail: unknown): string {
+  if (status === 401) return "Нужно войти";
+  if (typeof detail === "string") return AUTH_ERRORS[detail] ?? detail;
+  // Отказ из проверки пароля: причина уже на русском.
+  const reason = (detail as { reason?: unknown } | null | undefined)?.reason;
+  if (typeof reason === "string") return reason;
+  return status === 422 ? "Проверьте введённые данные" : `Ошибка сервера (${status})`;
+}
+
 async function request(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
@@ -33,17 +48,81 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const detail = typeof body?.detail === "string" ? body.detail : `Ошибка сервера (${response.status})`;
-    throw new ApiError(detail, response.status);
+    throw new ApiError(errorText(response.status, body?.detail), response.status);
   }
   return response;
 }
+
+export const ME_KEY = ["me"] as const;
 
 const keys = {
   list: ["documents"] as const,
   document: (id: string) => ["document", id] as const,
   chat: (id: string) => ["chat", id] as const,
 };
+
+/** null — не вошли. */
+export function useMe() {
+  return useQuery({
+    queryKey: ME_KEY,
+    queryFn: async (): Promise<User | null> => {
+      try {
+        return (await (await request("/users/me")).json()) as User;
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 401)) throw error;
+        // Вход мог истечь, пока вкладка была открыта: таблицы соответствий стираются и тут.
+        removeAllSecrets();
+        return null;
+      }
+    },
+    staleTime: Infinity,
+  });
+}
+
+type Credentials = { email: string; password: string };
+
+// Вход по правилам OAuth2: форма с полем username.
+const signIn = ({ email, password }: Credentials) =>
+  request("/auth/login", { method: "POST", body: new URLSearchParams({ username: email, password }) });
+
+export function useLogin() {
+  const client = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (credentials: Credentials) => {
+      await signIn(credentials);
+      await client.resetQueries({ queryKey: ME_KEY });
+    },
+  });
+}
+
+export function useRegister() {
+  const client = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (credentials: Credentials) => {
+      await request("/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(credentials),
+      });
+      await signIn(credentials);
+      await client.resetQueries({ queryKey: ME_KEY });
+    },
+  });
+}
+
+export function useLogout() {
+  return useMutation({
+    mutationFn: async () => {
+      try {
+        await request("/auth/logout", { method: "POST" });
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 401)) throw error;
+      }
+    },
+  });
+}
 
 export function useDocuments() {
   return useQuery({
