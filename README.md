@@ -88,7 +88,7 @@ GEMINI_API_KEY=your-key
 
 In the chat a failed request is tried at most twice (pause up to 3 seconds); then the user sees a plain message and a «Повторить» (retry) button. Status codes and request IDs go to the server log only.
 
-The provider was added because the free Gemini tier often answered 503 (overloaded). It has not been evaluated yet: the numbers below are for Gemini.
+This is the provider the product runs on: the free Gemini tier often answered 503 (overloaded). See [Evaluation](#evaluation) for both models.
 
 ### Using Gemini
 
@@ -139,31 +139,39 @@ Tests never call external APIs. The end-to-end test starts its own servers on po
 
 ## Evaluation
 
-18 synthetic contracts and 38 questions (30 answerable, 8 not). Model `gemini-3.5-flash-lite`, embeddings `gemini-embedding-2`, latest run of 2026-12-20 (responses cached from earlier runs where the request did not change; the numbers are the same as on 2026-12-19). **Baseline:** the whole document in one prompt, without schema, segmentation or retrieval. Full report: [`eval/results/latest.md`](eval/results/latest.md).
+18 synthetic contracts and 38 questions (30 answerable, 8 not), both runs on 2026-12-20, embeddings `gemini-embedding-2` in both. **Baseline:** the whole document in one prompt, without schema, segmentation or retrieval. Full reports: [Gemini 3.5 Flash Lite](eval/results/gemini-3.5-flash-lite.md), [Claude Haiku 5.5](eval/results/claude-haiku-5-5.md); [`eval/results/latest.md`](eval/results/latest.md) (shown on the quality page) is the Claude run.
 
-| Metric | Baseline | Pipeline |
-|---|---|---|
-| Field extraction | 90% (106/118) | 97% (114/118) |
-| – amounts | 92% (36/39) | 100% (39/39) |
-| – dates and durations | 84% (36/43) | 91% (39/43) |
-| – parties | 94% (34/36) | 100% (36/36) |
-| Risk precision | 91% (51/56) | 98% (55/56) |
-| Risk recall | 89% (51/57) | 96% (55/57) |
-| – correct severity among found | 73% (37/51) | 87% (48/55) |
-| Contradiction precision | 100% (6/6) | 86% (6/7) |
-| Contradiction recall | 100% (6/6) | 100% (6/6) |
-| Grounding (quotes confirmed) | 100% (234/234) | 100% (254/254) |
-| Chat score (0/1/2 rubric) | 87% (52/60) | 100% (60/60) |
-| – fully correct answers | 73% (22/30) | 100% (30/30) |
-| Correct clause reference | 100% (30/30) | 100% (30/30) |
-| Correct refusal | 100% (8/8) | 100% (8/8) |
-| False refusal (lower is better) | 0% (0/30) | 0% (0/30) |
+**The product runs on Claude** (`LLM_PROVIDER=claude`) for stability: the free Gemini tier often answered 503 (overloaded). The choice was not made on quality metrics. Without configuration the app still uses the fake LLM.
 
-Redaction, shared by both systems: recall and precision 100% (137/137 values of 8 types).
+| Metric | Gemini baseline | Gemini pipeline | Claude baseline | Claude pipeline |
+|---|---|---|---|---|
+| Field extraction | 90% (106/118) | 97% (114/118) | 99% (117/118) | 97% (115/118) |
+| – amounts | 92% (36/39) | 100% (39/39) | 100% (39/39) | 100% (39/39) |
+| – dates and durations | 84% (36/43) | 91% (39/43) | 98% (42/43) | 93% (40/43) |
+| – parties | 94% (34/36) | 100% (36/36) | 100% (36/36) | 100% (36/36) |
+| Risk precision | 91% (51/56) | 98% (55/56) | 77% (56/73) | 88% (57/65) |
+| Risk recall | 89% (51/57) | 96% (55/57) | 98% (56/57) | 100% (57/57) |
+| – correct severity among found | 73% (37/51) | 87% (48/55) | 77% (43/56) | 84% (48/57) |
+| Contradiction precision | 100% (6/6) | 86% (6/7) | 40% (6/15) | 75% (6/8) |
+| Contradiction recall | 100% (6/6) | 100% (6/6) | 100% (6/6) | 100% (6/6) |
+| Grounding (quotes confirmed) | 100% (234/234) | 100% (254/254) | 100% (320/320) | 99.7% (288/289) |
+| Chat score (0/1/2 rubric) | 87% (52/60) | 100% (60/60) | 95% (57/60) | 93% (56/60) |
+| – fully correct answers | 73% (22/30) | 100% (30/30) | 90% (27/30) | 87% (26/30) |
+| Correct clause reference | 100% (30/30) | 100% (30/30) | 100% (30/30) | 100% (30/30) |
+| Correct refusal | 100% (8/8) | 100% (8/8) | 100% (8/8) | 100% (8/8) |
+| False refusal (lower is better) | 0% (0/30) | 0% (0/30) | 0% (0/30) | 0% (0/30) |
 
-Chat answers are graded by an LLM judge (the same model). A manual check of 22 graded answers agreed with it on 20 (91%); manual grades override the judge. 13 of the 30 pipeline answers were graded by hand, the other 17 only by the judge.
+Redaction, done before the LLM and shared by all columns: recall and precision 100% (137/137 values of 8 types).
 
-### What came from better labels and what from fixes
+**Claude finds every labelled risk (57/57 against 55/57) but reports more extra ones** (8 against 1 in the pipeline), and more false contradictions.
+
+Read the comparison with these caveats:
+
+- **Different judges.** Chat answers are graded by an LLM judge of the same model as the answers: Gemini grades Gemini, Claude grades Claude. Chat scores are not directly comparable.
+- **Separate manual checks**, manual grades override the judge. Gemini: 22 answers checked, agreement 91% (20/22), grades in [`judge_review_gemini.csv`](eval/results/judge_review_gemini.csv). Claude: 10 answers checked, agreement 90% (9/10), grades in [`judge_review.csv`](eval/results/judge_review.csv). The other answers were graded by the judge only.
+- **Tuned on Gemini.** Prompts and the refusal threshold were adjusted to Gemini's errors on this same set, and disputed gold labels were reviewed after Gemini runs. Nothing was tuned for Claude, so the comparison is tilted against it.
+
+### What came from better labels and what from fixes (Gemini)
 
 After the first run we reviewed disputed gold labels against the contract texts (some clauses fall into two risk categories; unequal termination can be shown by either of two paired clauses) and made two fixes: several risk categories per clause, and complete chat answers. To separate the effects, the old pipeline responses were re-scored against the new labels:
 
@@ -183,7 +191,7 @@ After the first run we reviewed disputed gold labels against the contract texts 
 
 Both versions are redacted together, so the same person gets the same placeholder. Clauses are matched by text similarity and number without the LLM; the LLM analyses each version and explains the changes in one request.
 
-Measured by `python eval/run_compare.py` on 3 synthetic pairs (`data/compare`, `gemini-3.5-flash-lite`):
+Measured by `python eval/run_compare.py` on 3 synthetic pairs (`data/compare`, `gemini-3.5-flash-lite`; not run on Claude):
 
 | Metric | Value |
 |---|---|
@@ -200,7 +208,7 @@ The set is small and the matching thresholds were tuned on it, so these numbers 
 - **Durations and periodic dates** ("6 months", "first day of each month") are sometimes not extracted.
 - **Hidden fees** are sometimes missed.
 - Silent acceptance clauses may be flagged as vague wording.
-- The evaluation used `gemini-3.5-flash-lite` because of free-tier limits (5 requests per minute and 20 per day for `gemini-3.8-flash`), so numbers for the default model are unknown.
+- Gemini was evaluated with `gemini-3.5-flash-lite` because of free-tier limits (5 requests per minute and 20 per day for `gemini-3.8-flash`), so numbers for the default Gemini model are unknown.
 - Similarity of answerable and unanswerable questions overlaps, so most refusals rely on the model itself.
 - Sign-in by email and password, but no password reset and no brute-force protection; not intended for public deployment.
 

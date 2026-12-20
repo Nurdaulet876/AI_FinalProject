@@ -1,26 +1,26 @@
 {
   "meta": {
-    "provider": "gemini",
-    "model": "gemini-3.5-flash-lite",
+    "provider": "claude",
+    "model": "claude-haiku-5-5",
     "embed_model": "gemini-embedding-2",
     "documents": 18,
     "questions": 38,
     "limit": null,
-    "commit": "0324e23",
-    "date": "2026-12-20T09:34:10+00:00"
+    "commit": "ce41dc6",
+    "date": "2026-12-20T10:57:59+00:00"
   },
   "metrics": [
     {
       "key": "fields",
       "label": "Извлечение полей",
       "baseline": {
-        "value": 0.8983050847457628,
-        "num": 106,
+        "value": 0.9915254237288136,
+        "num": 117,
         "den": 118
       },
       "pipeline": {
-        "value": 0.9661016949152542,
-        "num": 114,
+        "value": 0.9745762711864406,
+        "num": 115,
         "den": 118
       }
     },
@@ -28,8 +28,8 @@
       "key": "fields_amounts",
       "label": "— суммы",
       "baseline": {
-        "value": 0.9230769230769231,
-        "num": 36,
+        "value": 1.0,
+        "num": 39,
         "den": 39
       },
       "pipeline": {
@@ -42,13 +42,13 @@
       "key": "fields_dates",
       "label": "— даты и сроки",
       "baseline": {
-        "value": 0.8372093023255814,
-        "num": 36,
+        "value": 0.9767441860465116,
+        "num": 42,
         "den": 43
       },
       "pipeline": {
-        "value": 0.9069767441860465,
-        "num": 39,
+        "value": 0.9302325581395349,
+        "num": 40,
         "den": 43
       }
     },
@@ -56,8 +56,8 @@
       "key": "fields_parties",
       "label": "— стороны",
       "baseline": {
-        "value": 0.9444444444444444,
-        "num": 34,
+        "value": 1.0,
+        "num": 36,
         "den": 36
       },
       "pipeline": {
@@ -70,27 +70,27 @@
       "key": "risk_precision",
       "label": "Риски · precision",
       "baseline": {
-        "value": 0.9107142857142857,
-        "num": 51,
-        "den": 56
+        "value": 0.7671232876712328,
+        "num": 56,
+        "den": 73
       },
       "pipeline": {
-        "value": 0.9821428571428571,
-        "num": 55,
-        "den": 56
+        "value": 0.8769230769230769,
+        "num": 57,
+        "den": 65
       }
     },
     {
       "key": "risk_recall",
       "label": "Риски · recall",
       "baseline": {
-        "value": 0.8947368421052632,
-        "num": 51,
+        "value": 0.9824561403508771,
+        "num": 56,
         "den": 57
       },
       "pipeline": {
-        "value": 0.9649122807017544,
-        "num": 55,
+        "value": 1.0,
+        "num": 57,
         "den": 57
       }
     },
@@ -98,28 +98,28 @@
       "key": "severity",
       "label": "— серьёзность у найденных",
       "baseline": {
-        "value": 0.7254901960784313,
-        "num": 37,
-        "den": 51
+        "value": 0.7678571428571429,
+        "num": 43,
+        "den": 56
       },
       "pipeline": {
-        "value": 0.8727272727272727,
+        "value": 0.8421052631578947,
         "num": 48,
-        "den": 55
+        "den": 57
       }
     },
     {
       "key": "conflict_precision",
       "label": "Противоречия · precision",
       "baseline": {
-        "value": 1.0,
+        "value": 0.4,
         "num": 6,
-        "den": 6
+        "den": 15
       },
       "pipeline": {
-        "value": 0.8571428571428571,
+        "value": 0.75,
         "num": 6,
-        "den": 7
+        "den": 8
       }
     },
     {
@@ -141,26 +141,26 @@
       "label": "Grounding: доля подтверждённых цитат",
       "baseline": {
         "value": 1.0,
-        "num": 234,
-        "den": 234
+        "num": 320,
+        "den": 320
       },
       "pipeline": {
-        "value": 1.0,
-        "num": 254,
-        "den": 254
+        "value": 0.9965397923875432,
+        "num": 288,
+        "den": 289
       }
     },
     {
       "key": "chat_score",
       "label": "Ответы чата (баллы из максимума)",
       "baseline": {
-        "value": 0.8666666666666667,
-        "num": 52,
+        "value": 0.95,
+        "num": 57,
         "den": 60
       },
       "pipeline": {
-        "value": 1.0,
-        "num": 60,
+        "value": 0.9333333333333333,
+        "num": 56,
         "den": 60
       }
     },
@@ -168,13 +168,13 @@
       "key": "chat_correct",
       "label": "— полностью верных (2)",
       "baseline": {
-        "value": 0.7333333333333333,
-        "num": 22,
+        "value": 0.9,
+        "num": 27,
         "den": 30
       },
       "pipeline": {
-        "value": 1.0,
-        "num": 30,
+        "value": 0.8666666666666667,
+        "num": 26,
         "den": 30
       }
     },
@@ -541,9 +541,9 @@
   },
   "judge": {
     "file": "judge_review.csv",
-    "checked": 22,
-    "agreed": 20,
-    "agreement": 0.9090909090909091
+    "checked": 10,
+    "agreed": 9,
+    "agreement": 0.9
   },
   "retrieval": {
     "hit_at_k": 1.0,
@@ -560,37 +560,71 @@
       }
     }
   },
-  "errors": [
-    {
-      "doc": "rent_05.txt",
-      "system": "baseline",
-      "error": "ответ не разобран как JSON"
-    }
-  ],
+  "errors": [],
   "worst": [
     {
-      "kind": "missed_med",
-      "title": "пропущен средний риск",
-      "doc": "invoice_02.pdf",
-      "clause_id": "2.3",
-      "expected": "hidden_fee",
-      "got": "не найден"
+      "kind": "partial_answer",
+      "title": "ответ верен частично",
+      "doc": "rent_01.txt",
+      "clause_id": "5.2",
+      "expected": "Вернут ли депозит, если я съеду раньше срока? → Нет, при досрочном расторжении по инициативе Арендатора депозит не возвращается",
+      "got": "Нет, не вернут. По пункту 5.2 при досрочном расторжении по инициативе Арендатора обеспечительный депозит не возвращается. По пункту 3.3 депозит вносится при подписании Договора в размере 250 000 тенге. По пункту 5.1 Арендатор вправе расторгнуть Договор, уведомив Арендодателя за 30 дней. [пункты: 5.2, 3.3, 5.1]"
     },
     {
-      "kind": "missed_med",
-      "title": "пропущен средний риск",
+      "kind": "partial_answer",
+      "title": "ответ верен частично",
+      "doc": "rent_05.txt",
+      "clause_id": "3.3",
+      "expected": "Can the deposit be lost if I leave early? → Yes, it is forfeited in full",
+      "got": "Yes. Under clause 3.3, the deposit is forfeited in full if the Tenant ends the lease before the end of the term, for any reason. The deposit is 600,000 KZT, paid on signing under clause 3.2. Clause 5.1 gives the Tenant a right to terminate on 60 days' written notice, but clause 3.3 does not limit forfeiture to cases where that notice was not given. [пункты: 3.3, 3.2]"
+    },
+    {
+      "kind": "partial_answer",
+      "title": "ответ верен частично",
       "doc": "service_04.txt",
-      "clause_id": "2.4",
-      "expected": "hidden_fee",
-      "got": "не найден"
+      "clause_id": "2.1",
+      "expected": "Сколько стоит интернет в месяц? → 7 500 тенге",
+      "got": "Абонентская плата составляет 7 500 тенге в месяц по тарифу «Дом 300». Также при первом подключении удерживается плата за настройку 12 000 тенге, которая включается в первый счёт. [пункты: 2.1, 2.4]"
+    },
+    {
+      "kind": "partial_answer",
+      "title": "ответ верен частично",
+      "doc": "service_05.pdf",
+      "clause_id": "3.2",
+      "expected": "Is the retainer refundable? → No, it is non-refundable under all circumstances",
+      "got": "No. The retainer of 500,000 KZT payable on signing is non-refundable under all circumstances. [пункты: 3.2]"
     },
     {
       "kind": "false_risk",
       "title": "лишний риск",
-      "doc": "service_01.txt",
-      "clause_id": "4.1",
+      "doc": "rent_01.txt",
+      "clause_id": "5.1",
       "expected": "риска нет в эталоне",
-      "got": "vague_term: Заказчик подписывает акт в течение 2 дней. При отсутствии возражений в этот срок работы считаются принятыми."
+      "got": "unequal_termination: Арендатор вправе расторгнуть Договор, уведомив Арендодателя за 30 дней."
+    },
+    {
+      "kind": "false_risk",
+      "title": "лишний риск",
+      "doc": "rent_01.txt",
+      "clause_id": "4.2",
+      "expected": "риска нет в эталоне",
+      "got": "vague_term: Арендодатель обязан передать квартиру в пригодном для проживания состоянии и устранять крупные поломки, возникшие не по вине Арендатора."
+    },
+    {
+      "kind": "false_risk",
+      "title": "лишний риск",
+      "doc": "rent_02.docx",
+      "clause_id": "3.2",
+      "expected": "риска нет в эталоне",
+      "got": "vague_term: Гарантийный взнос составляет 320 000 тенге и возвращается в течение 10 рабочих дней после выселения за вычетом ущерба."
+    },
+    {
+      "kind": "missed_field",
+      "title": "не извлечено поле",
+      "doc": "invoice_03.docx",
+      "clause_id": "2.1",
+      "expected": "dates: 3 месяца",
+      "got": "не найдено"
     },
     {
       "kind": "missed_field",
@@ -598,22 +632,6 @@
       "doc": "rent_06.docx",
       "clause_id": "2.1",
       "expected": "dates: 6 months",
-      "got": "не найдено"
-    },
-    {
-      "kind": "missed_field",
-      "title": "не извлечено поле",
-      "doc": "rent_06.docx",
-      "clause_id": "2.2",
-      "expected": "dates: first day of each month",
-      "got": "не найдено"
-    },
-    {
-      "kind": "missed_field",
-      "title": "не извлечено поле",
-      "doc": "service_01.txt",
-      "clause_id": "5.1",
-      "expected": "dates: 6 месяцев",
       "got": "не найдено"
     },
     {
