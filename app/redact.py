@@ -32,6 +32,19 @@ def redact(text: str) -> Redaction:
     return _replace(text, find_spans(text))
 
 
+# Граница между версиями: \0 не пробел, и правила адресов и имён через неё не переходят.
+_BOUNDARY = "\n\n\0\n\n"
+
+
+def redact_pair(first: str, second: str) -> tuple[str, str, dict[str, str]]:
+    """Две версии одного договора с общими метками: один человек — одна метка в обеих."""
+    result = redact(first.replace("\0", "") + _BOUNDARY + second.replace("\0", ""))
+    parts = result.text.split(_BOUNDARY)
+    if len(parts) != 2:
+        raise ValueError("граница между версиями повреждена при обезличивании")
+    return parts[0], parts[1], result.mapping
+
+
 def find_spans(text: str) -> list[_Span]:
     """Что будет заменено: непересекающиеся фрагменты по порядку (нужно eval)."""
     spans: list[_Span] = []

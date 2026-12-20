@@ -8,6 +8,7 @@ import { ToastProvider, useToast } from "@/components/toast";
 import { TopBar } from "@/components/TopBar";
 import { endSession } from "@/lib/session";
 import { AuthPage } from "@/pages/AuthPage";
+import { ComparePage } from "@/pages/ComparePage";
 import { DocumentRoute } from "@/pages/DocumentRoute";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { PrivacyPage } from "@/pages/PrivacyPage";
@@ -73,6 +74,7 @@ export default function App() {
             <Route index element={<Upload />} />
             <Route path="documents" element={<HistoryPage />} />
             <Route path="documents/:id" element={<DocumentRoute />} />
+            <Route path="compare" element={<ComparePage />} />
             <Route path="quality" element={<QualityPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

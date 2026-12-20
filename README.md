@@ -6,6 +6,7 @@ SmartDocument AI helps individuals and businesses understand contracts before th
 - risky clauses (non-refundable payments, hidden fees, unilateral changes, unequal termination, auto-renewal, penalties, vague wording) and contradictions between clauses;
 - a clause reference and a quote for every item, with the quote checked against the clause text;
 - a chat that answers questions from the document only, citing clauses, or says the document does not contain the answer;
+- a comparison of two versions of a contract: changed, added and removed clauses with highlighted words, an explanation with quotes from both versions, and which risks appeared, disappeared or changed. The result is not stored;
 - a quality report comparing the pipeline with a single-prompt baseline.
 
 The web interface is in Russian. Contracts in Russian and English are supported. The analysis is a hint, not legal advice. Scanned images are not supported (no OCR).
@@ -140,6 +141,20 @@ After the first run we reviewed disputed gold labels against the contract texts 
 - **Recall:** the gain is entirely from the labels.
 - **Chat:** the gain is from the fix; chat reference answers did not change.
 - **Severity got worse (93% → 87%).** Mostly newly matched pairs where the label says medium and the model says high; the rest comes from new responses, probably because the model takes the most severe of several categories.
+
+## Version comparison
+
+Both versions are redacted together, so the same person gets the same placeholder. Clauses are matched by text similarity and number without the LLM; the LLM analyses each version and explains the changes in one request.
+
+Measured by `python eval/run_compare.py` on 3 synthetic pairs (`data/compare`, `gemini-3.5-flash-lite`):
+
+| Metric | Value |
+|---|---|
+| Changed clauses, precision / recall | 100% (17/17) / 100% (17/17) |
+| Risk changes, precision / recall | 82% (9/11) / 90% (9/10) |
+| Explanations with both quotes verified | 100% (17/17) |
+
+The set is small and the matching thresholds were tuned on it, so these numbers are optimistic.
 
 ## Limitations
 

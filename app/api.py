@@ -22,10 +22,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 
 from app import auth, rag, storage
+from app.compare import compare_texts
 from app.analyze import AnalysisError, analyze_text
 from app.extract import ExtractionError, extract_text
 from app.llm import LLMError, get_llm
-from app.schemas import Analysis, Citation
+from app.schemas import Analysis, Citation, Comparison
 
 # Уже заданные переменные окружения важнее значений из .env.
 load_dotenv(encoding="utf-8-sig")
@@ -73,6 +74,10 @@ class DocumentDetail(DocumentSummary):
 
 
 class UploadResponse(DocumentDetail):
+    mapping: dict[str, str]
+
+
+class CompareResponse(Comparison):
     mapping: dict[str, str]
 
 
@@ -177,6 +182,20 @@ async def _hide_unexpected_errors(request: Request, call_next):
         return JSONResponse({"detail": "Внутренняя ошибка сервера"}, status_code=500)
 
 
+def _require_consent(consent: str) -> None:
+    if consent != "true":
+        raise HTTPException(400, "Нужно согласие на анализ обезличенного текста (consent=true)")
+
+
+def _require_suffix(file: UploadFile | None) -> str:
+    if file is None:
+        raise HTTPException(400, "Не приложен файл")
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in SUPPORTED_SUFFIXES:
+        raise HTTPException(400, "Формат не поддерживается. Доступны: PDF, DOCX, TXT")
+    return suffix
+
+
 def _read_text(upload: UploadFile, suffix: str) -> tuple[str, int]:
     data = upload.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
@@ -214,13 +233,8 @@ def upload_document(
     consent: str = Form(""),
     owner: str = Depends(auth.current_owner),
 ):
-    if consent != "true":
-        raise HTTPException(400, "Нужно согласие на анализ обезличенного текста (consent=true)")
-    if file is None:
-        raise HTTPException(400, "Не приложен файл")
-    suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in SUPPORTED_SUFFIXES:
-        raise HTTPException(400, "Формат не поддерживается. Доступны: PDF, DOCX, TXT")
+    _require_consent(consent)
+    suffix = _require_suffix(file)
 
     started = time.monotonic()
     text, size = _read_text(file, suffix)
@@ -240,6 +254,30 @@ def upload_document(
     )
     response.headers["Cache-Control"] = "no-store"
     return {**_detail(document), "mapping": result.mapping}
+
+
+@app.post("/compare", response_model=CompareResponse)
+def compare_documents(
+    response: Response,
+    old_file: UploadFile | None = File(None),
+    new_file: UploadFile | None = File(None),
+    consent: str = Form(""),
+    owner: str = Depends(auth.current_owner),  # нужен только вход: ничего не сохраняется
+):
+    _require_consent(consent)
+    suffixes = [_require_suffix(old_file), _require_suffix(new_file)]
+
+    started = time.monotonic()
+    old_text, old_size = _read_text(old_file, suffixes[0])
+    new_text, new_size = _read_text(new_file, suffixes[1])
+    try:
+        comparison, mapping = compare_texts(old_text, new_text, get_llm(cache=False))
+    except (AnalysisError, LLMError) as error:
+        logger.warning("compare failed type=%s size=%d", type(error).__name__, old_size + new_size)
+        raise HTTPException(502, str(error)) from None
+    logger.info("compared size=%d time=%.2fs", old_size + new_size, time.monotonic() - started)
+    response.headers["Cache-Control"] = "no-store"
+    return {**comparison.model_dump(), "mapping": mapping}
 
 
 @app.get("/documents", response_model=list[DocumentSummary])

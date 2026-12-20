@@ -1,0 +1,61 @@
+{
+  "name": "rent",
+  "changes": [
+    {
+      "kind": "changed",
+      "old_clause_id": "3.1",
+      "new_clause_id": "3.1"
+    },
+    {
+      "kind": "added",
+      "old_clause_id": null,
+      "new_clause_id": "3.3"
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "3.3",
+      "new_clause_id": "3.4"
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "4.1",
+      "new_clause_id": "4.1"
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "5.1",
+      "new_clause_id": "5.1"
+    },
+    {
+      "kind": "removed",
+      "old_clause_id": "5.2",
+      "new_clause_id": null
+    }
+  ],
+  "risk_changes": [
+    {
+      "kind": "appeared",
+      "old_clause_id": null,
+      "new_clause_id": "3.3",
+      "category": "hidden_fee"
+    },
+    {
+      "kind": "appeared",
+      "old_clause_id": "3.3",
+      "new_clause_id": "3.4",
+      "category": "non_refundable"
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "4.1",
+      "new_clause_id": "4.1",
+      "category": "penalty"
+    },
+    {
+      "kind": "appeared",
+      "old_clause_id": "5.1",
+      "new_clause_id": "5.1",
+      "category": "unequal_termination"
+    }
+  ]
+}

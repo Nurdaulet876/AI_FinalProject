@@ -1,6 +1,6 @@
-import { Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
+import { DropZone } from "@/components/DropZone";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,8 +21,6 @@ const FEATURES = [
 const textFile = (text: string, name: string) => new File([text], name, { type: "text/plain" });
 
 export function Hero({ consent, onConsentChange, onFile }: Props) {
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
 
@@ -54,40 +52,12 @@ export function Hero({ consent, onConsentChange, onFile }: Props) {
           </span>
         </label>
 
-        <button
-          type="button"
+        <DropZone
+          title="Перетащите файл сюда"
+          hint={consent ? "или нажмите, чтобы выбрать · PDF, DOCX, TXT · до 10 МБ" : "сначала отметьте согласие выше"}
           disabled={!consent}
-          onClick={() => input.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setOver(false);
-            take(e.dataTransfer.files[0]);
-          }}
-          data-over={over && consent}
-          className="mx-auto block w-full max-w-[620px] rounded-[20px] border-[1.5px] border-dashed border-line-hi bg-solid px-7 py-10 transition enabled:hover:-translate-y-0.5 enabled:hover:border-a1 disabled:cursor-not-allowed disabled:opacity-60 data-[over=true]:-translate-y-0.5 data-[over=true]:border-a1"
-        >
-          <span className="mx-auto mb-3.5 grid size-[52px] place-items-center rounded-[14px] border bg-raised text-a1">
-            <Upload />
-          </span>
-          <b className="mb-1 block text-base">Перетащите файл сюда</b>
-          <small className="text-ink3">
-            {consent ? "или нажмите, чтобы выбрать · PDF, DOCX, TXT · до 10 МБ" : "сначала отметьте согласие выше"}
-          </small>
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept=".pdf,.docx,.txt"
-          hidden
-          onChange={(e) => {
-            take(e.target.files?.[0]);
-            e.target.value = "";
-          }}
+          onFile={take}
+          className="mx-auto max-w-[620px]"
         />
 
         <div className="mt-4 flex flex-wrap justify-center gap-2.5">

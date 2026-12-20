@@ -147,6 +147,59 @@ class Analysis(Extraction):
         return sum(item.is_grounded for item in items) / len(items) if items else None
 
 
+class ChangeNote(BaseModel):
+    """Объяснение модели к одному изменению. Цитата пустая, если с этой стороны пункта нет."""
+
+    change_id: str
+    summary: str
+    why_it_matters: str
+    old_quote: str
+    new_quote: str
+
+
+class ChangeNotes(BaseModel):
+    changes: list[ChangeNote]
+
+
+ChangeKind = Literal["changed", "added", "removed"]
+
+
+class DiffSegment(BaseModel):
+    kind: Literal["same", "removed", "added"]
+    text: str
+
+
+class ClauseChange(BaseModel):
+    """clause_id ставит сервер по сопоставлению пунктов, цитаты — модель."""
+
+    change_id: str
+    kind: ChangeKind
+    old_clause_id: str | None
+    new_clause_id: str | None
+    segments: list[DiffSegment]
+    summary: str = ""
+    why_it_matters: str = ""
+    old_quote: str = ""
+    new_quote: str = ""
+    verified: bool = False
+
+
+class RiskChange(BaseModel):
+    kind: Literal["appeared", "disappeared", "changed"]
+    old_clause_id: str | None
+    new_clause_id: str | None
+    old: Risk | None
+    new: Risk | None
+
+
+class Comparison(BaseModel):
+    changes: list[ClauseChange]
+    risk_changes: list[RiskChange]
+    old_score: int
+    new_score: int
+    unchanged: int
+
+
 def llm_json_schema(model: type[BaseModel] = Extraction) -> dict:
     """JSON Schema ответа модели: без служебных полей и с развёрнутыми `$ref`."""
     schema = model.model_json_schema()

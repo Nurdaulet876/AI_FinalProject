@@ -1,0 +1,55 @@
+{
+  "name": "service_en",
+  "changes": [
+    {
+      "kind": "changed",
+      "old_clause_id": "2.1",
+      "new_clause_id": "2.1"
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "2.2",
+      "new_clause_id": "2.2"
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "2.3",
+      "new_clause_id": "2.3"
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "3.2",
+      "new_clause_id": "3.2"
+    },
+    {
+      "kind": "removed",
+      "old_clause_id": "3.3",
+      "new_clause_id": null
+    },
+    {
+      "kind": "changed",
+      "old_clause_id": "4.1",
+      "new_clause_id": "4.1"
+    }
+  ],
+  "risk_changes": [
+    {
+      "kind": "appeared",
+      "old_clause_id": "2.2",
+      "new_clause_id": "2.2",
+      "category": "auto_renewal"
+    },
+    {
+      "kind": "appeared",
+      "old_clause_id": "2.3",
+      "new_clause_id": "2.3",
+      "category": "unilateral_change"
+    },
+    {
+      "kind": "appeared",
+      "old_clause_id": "4.1",
+      "new_clause_id": "4.1",
+      "category": "non_refundable"
+    }
+  ]
+}

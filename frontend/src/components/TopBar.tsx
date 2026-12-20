@@ -11,7 +11,7 @@ const link =
 
 export function TopBar({ email, onLogout, onToggleTheme }: Props) {
   const items = email
-    ? [["/", "Новый"], ["/documents", "Документы"], ["/quality", "Качество"], ["/privacy", "Приватность"]]
+    ? [["/", "Новый"], ["/documents", "Документы"], ["/compare", "Сравнить"], ["/quality", "Качество"], ["/privacy", "Приватность"]]
     : [["/privacy", "Приватность"], ["/login", "Войти"]];
 
   return (
@@ -26,7 +26,7 @@ export function TopBar({ email, onLogout, onToggleTheme }: Props) {
           </span>
         </Link>
         <div className="flex-1" />
-        <nav aria-label="Разделы" className="flex min-w-0 gap-1 overflow-auto [scrollbar-width:none] max-sm:order-last max-sm:w-full">
+        <nav aria-label="Разделы" className="flex min-w-0 gap-1 overflow-auto [scrollbar-width:none] max-sm:order-last max-sm:w-full max-sm:flex-wrap">
           {items.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === "/"} className={link}>
               {label}

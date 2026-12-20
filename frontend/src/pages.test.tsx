@@ -39,7 +39,7 @@ const summary = (id: string, over: object) => ({
 });
 
 describe("защищённые страницы", () => {
-  it.each(["/", "/documents", "/documents/abc", "/quality"])("%s без входа ведёт на вход", async (path) => {
+  it.each(["/", "/documents", "/documents/abc", "/compare", "/quality"])("%s без входа ведёт на вход", async (path) => {
     show(path, unauthorized);
     expect(await screen.findByRole("heading", { name: "Вход" })).toBeTruthy();
   });

@@ -69,13 +69,12 @@ def build_prompt(clauses: list[Clause]) -> str:
     )
 
 
-def analyze_text(text: str, llm: LLM | None = None) -> AnalysisResult:
-    redaction = redact(text)
-    clauses = segment(redaction.text)
+def analyze_redacted(redacted_text: str, llm: LLM) -> tuple[list[Clause], Analysis]:
+    """Часть конвейера после обезличивания: сюда передаётся только результат `redact`."""
+    clauses = segment(redacted_text)
     if not clauses:
         raise AnalysisError("В документе нет текста")
 
-    llm = llm or get_llm()
     try:
         response = llm.generate_json(
             system=SYSTEM_PROMPT,
@@ -89,7 +88,13 @@ def analyze_text(text: str, llm: LLM | None = None) -> AnalysisResult:
         raise AnalysisError(
             f"Ответ модели не соответствует схеме (ошибок: {error.error_count()})"
         ) from None
-    return AnalysisResult(redaction.text, clauses, ground(extraction, clauses), redaction.mapping)
+    return clauses, ground(extraction, clauses)
+
+
+def analyze_text(text: str, llm: LLM | None = None) -> AnalysisResult:
+    redaction = redact(text)
+    clauses, analysis = analyze_redacted(redaction.text, llm or get_llm())
+    return AnalysisResult(redaction.text, clauses, analysis, redaction.mapping)
 
 
 def analyze_file(path: str | Path, llm: LLM | None = None) -> AnalysisResult:

@@ -62,6 +62,7 @@ app/
   analyze.py      # анализ со structured output
   grounding.py    # проверка цитат
   rag.py          # индекс, поиск, ответ
+  compare.py      # две версии: сопоставление пунктов, объяснение изменений, изменения рисков (сессия 13)
   storage.py      # SQLite: обезличенные документы, анализы, чаты; TTL; owner_id="local" — режим AUTH_REQUIRED=false (убран в сессии 12)
   auth.py         # аккаунты (FastAPI Users): регистрация, вход, владелец запроса
   api.py          # FastAPI

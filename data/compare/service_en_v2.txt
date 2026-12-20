@@ -1,0 +1,20 @@
+CLOUD STORAGE SUBSCRIPTION TERMS
+Aktau, 9 October 2026
+
+1. Parties
+1.1 Provider: CaspianCloud LLP. Subscriber: Nathan Brooks, IIN 880925305369, residing at Flat 16, 3 Satpayev Street, Aktau.
+
+2. Subscription
+2.1 The annual subscription fee is 60,000 KZT, payable in advance to account KZ619990000000001212.
+2.2 The subscription renews automatically each year and the Subscriber must cancel at least 30 days before the renewal date.
+2.3 The Provider may change prices and storage limits at its sole discretion without notice.
+
+3. Data
+3.1 The Provider stores files on servers located in Kazakhstan.
+3.2 After cancellation the files are kept for 14 days and then deleted.
+
+4. Cancellation
+4.1 Fees already paid are not refunded.
+
+5. Contacts
+5.1 Subscriber: +7 700 000 12 12, nathan.brooks@example.com.

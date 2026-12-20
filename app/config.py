@@ -27,6 +27,16 @@ def cookie_secure() -> bool:
     return _flag("COOKIE_SECURE")
 
 
+# Сравнение версий: с какого сходства слов два разных пункта считаются одним изменённым.
+# Тот же номер пункта даёт надбавку. Оставшиеся пункты с одинаковым номером считаются
+# переписанными, если у них есть хоть немного общих слов (второй порог): так «не позднее
+# 30 июня» → «в разумный срок» остаётся изменением. Ниже — «удалён» и «добавлен».
+# Пороги подобраны на data/compare.
+COMPARE_MIN_SIMILARITY = 0.5
+COMPARE_SAME_NUMBER_BONUS = 0.15
+COMPARE_REWRITTEN_MIN_SIMILARITY = 0.15
+
+
 def rag_top_k() -> int:
     return int(os.environ.get("RAG_TOP_K") or RAG_TOP_K)
 

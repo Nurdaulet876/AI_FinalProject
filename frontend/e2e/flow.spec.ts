@@ -34,6 +34,13 @@ test("регистрация → пример → риски → вопрос в
   await expect(page.getByRole("alert")).toHaveText("Документ удалён");
   expect(await (await page.request.get("/api/documents")).json()).toEqual([]);
 
+  await page.getByRole("link", { name: "Сравнить" }).click();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Сравнить пример" }).click();
+  await expect(page.getByRole("heading", { name: "Изменения в пунктах" })).toBeVisible();
+  await expect(page.locator("mark", { hasText: "280" }).first()).toBeVisible();
+  expect(await (await page.request.get("/api/documents")).json()).toEqual([]);
+
   await page.getByRole("button", { name: "Меню пользователя" }).click();
   await page.getByRole("menuitem", { name: "Выйти" }).click();
   await expect(page).toHaveURL(/\/login$/);

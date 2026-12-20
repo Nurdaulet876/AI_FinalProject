@@ -13,6 +13,9 @@ export type DocumentDetail = Schemas["DocumentDetail"];
 export type ChatMessage = Schemas["ChatMessage"];
 export type EvalReport = Schemas["EvalReport"];
 export type User = Schemas["UserRead"];
+export type Comparison = Schemas["CompareResponse"];
+export type RiskChange = Schemas["RiskChange"];
+export type ClauseChange = Schemas["ClauseChange"];
 type ChatResponse = Schemas["ChatResponse"];
 type UploadResponse = Schemas["UploadResponse"];
 
@@ -163,6 +166,20 @@ export function useUpload() {
       client.setQueryData(keys.document(document.id), document);
       void client.invalidateQueries({ queryKey: keys.list });
       return document;
+    },
+  });
+}
+
+/** Результат с таблицей соответствий живёт только в памяти страницы: сервер его не хранит. */
+export function useCompare() {
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async ({ oldFile, newFile, consent }: { oldFile: File; newFile: File; consent: boolean }) => {
+      const form = new FormData();
+      form.append("old_file", oldFile);
+      form.append("new_file", newFile);
+      form.append("consent", String(consent));
+      return (await request("/compare", { method: "POST", body: form })).json() as Promise<Comparison>;
     },
   });
 }

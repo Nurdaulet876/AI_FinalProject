@@ -328,7 +328,13 @@ class FakeLLM(LLM):
 
     def generate_json(self, *, system, prompt, schema, validate=None):
         self.calls.append({"system": system, "prompt": prompt, "schema": schema})
-        fake = _fake_chat if "found" in schema.get("properties", {}) else _fake_extraction
+        properties = schema.get("properties", {})
+        if "found" in properties:
+            fake = _fake_chat
+        elif "changes" in properties:
+            fake = _fake_compare
+        else:
+            fake = _fake_extraction
         text = self.response if self.response is not None else fake(prompt)
         if validate:
             validate(text)
@@ -380,6 +386,27 @@ def _hash_vector(text: str) -> list[float]:
         vector[int.from_bytes(digest[:4], "big") % _FAKE_DIMENSIONS] += 1.0
     length = sum(value * value for value in vector) ** 0.5
     return [value / length for value in vector] if length else vector
+
+
+_FAKE_CHANGE = re.compile(r"^<<(c\d+)>>.*$", re.MULTILINE)
+
+
+def _fake_compare(prompt: str) -> str:
+    """Цитирует каждую сторону изменения целиком."""
+    parts = _FAKE_CHANGE.split(prompt)[1:]
+    changes = []
+    for change_id, body in zip(parts[::2], parts[1::2]):
+        sides = dict(re.findall(r"^(БЫЛО|СТАЛО) \(п\. [^)]*\): (.*)$", body, re.MULTILINE))
+        changes.append(
+            {
+                "change_id": change_id,
+                "summary": "Пункт изменён.",
+                "why_it_matters": "Проверьте новую редакцию.",
+                "old_quote": sides.get("БЫЛО", ""),
+                "new_quote": sides.get("СТАЛО", ""),
+            }
+        )
+    return json.dumps({"changes": changes}, ensure_ascii=False)
 
 
 def _fake_chat(prompt: str) -> str:

@@ -104,6 +104,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compare Documents */
+        post: operations["compare_documents_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -208,6 +225,18 @@ export interface components {
              */
             client_secret?: string | null;
         };
+        /** Body_compare_documents_compare_post */
+        Body_compare_documents_compare_post: {
+            /** Old File */
+            old_file?: string | null;
+            /** New File */
+            new_file?: string | null;
+            /**
+             * Consent
+             * @default
+             */
+            consent: string;
+        };
         /** Body_upload_document_documents_post */
         Body_upload_document_documents_post: {
             /** File */
@@ -268,12 +297,73 @@ export interface components {
              */
             verified: boolean;
         };
+        /**
+         * ClauseChange
+         * @description clause_id ставит сервер по сопоставлению пунктов, цитаты — модель.
+         */
+        ClauseChange: {
+            /** Change Id */
+            change_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "changed" | "added" | "removed";
+            /** Old Clause Id */
+            old_clause_id: string | null;
+            /** New Clause Id */
+            new_clause_id: string | null;
+            /** Segments */
+            segments: components["schemas"]["DiffSegment"][];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Why It Matters
+             * @default
+             */
+            why_it_matters: string;
+            /**
+             * Old Quote
+             * @default
+             */
+            old_quote: string;
+            /**
+             * New Quote
+             * @default
+             */
+            new_quote: string;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
         /** ClauseOut */
         ClauseOut: {
             /** Clause Id */
             clause_id: string;
             /** Text */
             text: string;
+        };
+        /** CompareResponse */
+        CompareResponse: {
+            /** Changes */
+            changes: components["schemas"]["ClauseChange"][];
+            /** Risk Changes */
+            risk_changes: components["schemas"]["RiskChange"][];
+            /** Old Score */
+            old_score: number;
+            /** New Score */
+            new_score: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Mapping */
+            mapping: {
+                [key: string]: string;
+            };
         };
         /**
          * Conflict
@@ -316,6 +406,16 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /** DiffSegment */
+        DiffSegment: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "same" | "removed" | "added";
+            /** Text */
+            text: string;
         };
         /** DocumentDetail */
         DocumentDetail: {
@@ -488,6 +588,20 @@ export interface components {
             severity: "high" | "med";
             /** Explanation */
             explanation: string;
+        };
+        /** RiskChange */
+        RiskChange: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "appeared" | "disappeared" | "changed";
+            /** Old Clause Id */
+            old_clause_id: string | null;
+            /** New Clause Id */
+            new_clause_id: string | null;
+            old: components["schemas"]["Risk"] | null;
+            new: components["schemas"]["Risk"] | null;
         };
         /** UploadResponse */
         UploadResponse: {
@@ -802,6 +916,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_documents_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_compare_documents_compare_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareResponse"];
                 };
             };
             /** @description Validation Error */
