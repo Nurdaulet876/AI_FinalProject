@@ -25,7 +25,7 @@ def database(tmp_path, monkeypatch):
 @pytest.fixture
 def document():
     result = analyze_text(CONTRACT, FakeLLM())
-    return storage.save_document("d.txt", result.redacted_text, result.clauses, result.analysis)
+    return storage.save_document("local", "d.txt", result.redacted_text, result.clauses, result.analysis)
 
 
 def generations(llm):
@@ -149,7 +149,7 @@ def test_delete_removes_vectors_and_chat(document):
     rag.answer(document, "Депозит?", FakeLLM())
     storage.add_messages(document.id, [("user", {"text": "q"})])
 
-    storage.delete_document(document.id)
+    storage.delete_document(document.id, "local")
 
     assert storage.load_embeddings(document.id, "fake-hash") == {}
     assert storage.get_chat(document.id) == []

@@ -16,11 +16,11 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 
-from app import rag, storage
+from app import auth, rag, storage
 from app.analyze import AnalysisError, analyze_text
 from app.extract import ExtractionError, extract_text
 from app.llm import LLMError, get_llm
@@ -135,12 +135,16 @@ def _detail(document: storage.Document) -> dict:
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     storage.purge_expired()
+    # Предупреждение о временном секрете должно быть видно при запуске.
+    auth.session_secret()
     # Переменная окружения сильнее .env: по этой строке видно, какой провайдер работает.
     logger.info("llm provider=%s", (os.environ.get("LLM_PROVIDER") or "fake").strip().lower())
-    yield
+    async with auth.database(app):
+        yield
 
 
 app = FastAPI(title="SmartDocument AI", lifespan=_lifespan)
+app.include_router(auth.router)
 
 
 @app.middleware("http")
@@ -188,6 +192,7 @@ def upload_document(
     response: Response,
     file: UploadFile | None = File(None),
     consent: str = Form(""),
+    owner: str = Depends(auth.current_owner),
 ):
     if consent != "true":
         raise HTTPException(400, "Нужно согласие на анализ обезличенного текста (consent=true)")
@@ -208,7 +213,7 @@ def upload_document(
 
     # Имя файла не сохраняется: в нём бывают ФИО. Настоящее имя остаётся у браузера.
     document = storage.save_document(
-        f"Документ{suffix}", result.redacted_text, result.clauses, result.analysis
+        owner, f"Документ{suffix}", result.redacted_text, result.clauses, result.analysis
     )
     logger.info(
         "uploaded id=%s size=%d time=%.2fs", document.id, size, time.monotonic() - started
@@ -218,46 +223,49 @@ def upload_document(
 
 
 @app.get("/documents", response_model=list[DocumentSummary])
-def list_documents():
-    return [_summary(document) for document in storage.list_documents()]
+def list_documents(owner: str = Depends(auth.current_owner)):
+    return [_summary(document) for document in storage.list_documents(owner)]
 
 
 @app.get("/documents/{document_id}", response_model=DocumentDetail)
-def get_document(document_id: str):
-    document = storage.get_document(document_id)
-    if document is None:
-        raise HTTPException(404, "Документ не найден")
-    return _detail(document)
+def get_document(document_id: str, owner: str = Depends(auth.current_owner)):
+    return _detail(_require_document(document_id, owner))
 
 
 @app.delete("/documents/{document_id}", status_code=204)
-def delete_document(document_id: str):
-    if not storage.delete_document(document_id):
+def delete_document(document_id: str, owner: str = Depends(auth.current_owner)):
+    if not storage.delete_document(document_id, owner):
         raise HTTPException(404, "Документ не найден")
     logger.info("deleted id=%s", document_id)
 
 
-def _require_document(document_id: str) -> storage.Document:
-    document = storage.get_document(document_id)
+def _require_document(document_id: str, owner: str) -> storage.Document:
+    """Чужой документ неотличим от несуществующего: 404."""
+    document = storage.get_document(document_id, owner)
     if document is None:
         raise HTTPException(404, "Документ не найден")
     return document
 
 
 @app.get("/documents/{document_id}/chat", response_model=list[ChatMessage])
-def get_chat(document_id: str):
-    _require_document(document_id)
+def get_chat(document_id: str, owner: str = Depends(auth.current_owner)):
+    _require_document(document_id, owner)
     return [{"role": role, **content} for role, content in storage.get_chat(document_id)]
 
 
 @app.post("/documents/{document_id}/chat", response_model=ChatResponse)
-def ask(document_id: str, request: ChatRequest, response: Response):
+def ask(
+    document_id: str,
+    request: ChatRequest,
+    response: Response,
+    owner: str = Depends(auth.current_owner),
+):
     question = request.question.strip()
     if not question:
         raise HTTPException(400, "Пустой вопрос")
     if len(question) > MAX_QUESTION_CHARS:
         raise HTTPException(400, f"Вопрос длиннее {MAX_QUESTION_CHARS} символов")
-    document = _require_document(document_id)
+    document = _require_document(document_id, owner)
 
     started = time.monotonic()
     try:

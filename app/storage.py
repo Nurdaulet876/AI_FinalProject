@@ -20,7 +20,8 @@ from app.segment import Clause
 
 DEFAULT_DB_PATH = Path(__file__).parents[1] / "data" / "app.db"
 DEFAULT_TTL_HOURS = 24.0
-OWNER_ID = "local"
+# Владелец документов, пока вход не обязателен (AUTH_REQUIRED=false).
+LOCAL_OWNER = "local"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS documents (
     clauses TEXT NOT NULL,
     analysis TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS documents_owner ON documents(owner_id);
 CREATE TABLE IF NOT EXISTS chats (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
@@ -64,9 +66,13 @@ def _ttl() -> timedelta:
     return timedelta(hours=float(os.environ.get("DOC_TTL_HOURS") or DEFAULT_TTL_HOURS))
 
 
+def db_path() -> Path:
+    return Path(os.environ.get("DB_PATH") or DEFAULT_DB_PATH)
+
+
 @contextmanager
 def _connect() -> Iterator[sqlite3.Connection]:
-    path = Path(os.environ.get("DB_PATH") or DEFAULT_DB_PATH)
+    path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path)
     try:
@@ -102,11 +108,11 @@ def _document(row: sqlite3.Row) -> Document:
 
 
 def save_document(
-    name: str, redacted_text: str, clauses: list[Clause], analysis: Analysis
+    owner_id: str, name: str, redacted_text: str, clauses: list[Clause], analysis: Analysis
 ) -> Document:
     row = {
         "id": uuid.uuid4().hex,
-        "owner_id": OWNER_ID,
+        "owner_id": owner_id,
         "name": name,
         "created_at": time.time(),
         "redacted_text": redacted_text,
@@ -122,29 +128,29 @@ def save_document(
     return _document(row)
 
 
-def get_document(document_id: str) -> Document | None:
+def get_document(document_id: str, owner_id: str) -> Document | None:
     with _connect() as connection:
         row = connection.execute(
-            "SELECT * FROM documents WHERE id = ? AND owner_id = ?", (document_id, OWNER_ID)
+            "SELECT * FROM documents WHERE id = ? AND owner_id = ?", (document_id, owner_id)
         ).fetchone()
     return _document(row) if row else None
 
 
-def list_documents() -> list[Document]:
+def list_documents(owner_id: str) -> list[Document]:
     """Новые первыми."""
     with _connect() as connection:
         rows = connection.execute(
             "SELECT * FROM documents WHERE owner_id = ? ORDER BY created_at DESC, rowid DESC",
-            (OWNER_ID,),
+            (owner_id,),
         ).fetchall()
     return [_document(row) for row in rows]
 
 
-def delete_document(document_id: str) -> bool:
-    """Удаляет документ вместе с чатом; False, если его нет."""
+def delete_document(document_id: str, owner_id: str) -> bool:
+    """Удаляет документ вместе с чатом; False, если у владельца такого нет."""
     with _connect() as connection:
         cursor = connection.execute(
-            "DELETE FROM documents WHERE id = ? AND owner_id = ?", (document_id, OWNER_ID)
+            "DELETE FROM documents WHERE id = ? AND owner_id = ?", (document_id, owner_id)
         )
     return cursor.rowcount > 0
 

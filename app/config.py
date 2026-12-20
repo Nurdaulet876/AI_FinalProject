@@ -13,6 +13,25 @@ RAG_TOP_K = 4
 RAG_MIN_SCORE = {"fake": 0.15, "gemini": 0.65}
 
 
+# Сколько часов действует вход. Совпадает с DOC_TTL_HOURS по умолчанию: вход не переживает
+# документы, а отозвать выданный JWT до истечения срока нельзя.
+SESSION_HOURS = 24
+
+
+def _flag(name: str) -> bool:
+    return (os.environ.get(name) or "").strip().lower() in ("1", "true", "yes")
+
+
+def auth_required() -> bool:
+    """AUTH_REQUIRED: обязателен ли вход. Пока false, все документы общие (owner_id="local")."""
+    return _flag("AUTH_REQUIRED")
+
+
+def cookie_secure() -> bool:
+    """COOKIE_SECURE: cookie только по HTTPS. Локально сервер работает по http."""
+    return _flag("COOKIE_SECURE")
+
+
 def rag_top_k() -> int:
     return int(os.environ.get("RAG_TOP_K") or RAG_TOP_K)
 

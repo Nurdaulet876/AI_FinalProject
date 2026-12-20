@@ -212,7 +212,7 @@ def evaluate_chat(documents: list[dict], qa: list[dict], llm: LLM) -> list[dict]
         if item["doc"] not in stored:
             analysis = Analysis.model_validate(document["analysis"])
             stored[item["doc"]] = storage.save_document(
-                item["doc"], document["redaction"].text, document["clauses"], analysis
+                "eval", item["doc"], document["redaction"].text, document["clauses"], analysis
             )
         question = hide(item["question"], document["redaction"].mapping)
         ids, best = retrieval(stored[item["doc"]], question, llm)

@@ -20,7 +20,7 @@ def database(tmp_path, monkeypatch):
 
 
 def save(text="Пункт про МАРКЕР-УДАЛЕНИЯ."):
-    return storage.save_document("Документ.txt", text, [Clause("1.1", text)], EMPTY)
+    return storage.save_document("local", "Документ.txt", text, [Clause("1.1", text)], EMPTY)
 
 
 def add_chat(database, document_id):
@@ -43,26 +43,35 @@ def count(database, table):
 def test_saved_document_is_read_back():
     saved = save()
 
-    assert storage.get_document(saved.id) == saved
-    assert storage.list_documents() == [saved]
+    assert storage.get_document(saved.id, "local") == saved
+    assert storage.list_documents("local") == [saved]
     assert saved.expires_at - saved.created_at == storage.timedelta(hours=24)
 
 
 def test_newest_first():
     first, second = save("Первый."), save("Второй.")
 
-    assert [d.id for d in storage.list_documents()] == [second.id, first.id]
+    assert [d.id for d in storage.list_documents("local")] == [second.id, first.id]
 
 
 def test_delete_removes_document_chat_and_bytes(database):
     saved = save()
     add_chat(database, saved.id)
 
-    assert storage.delete_document(saved.id) is True
-    assert storage.delete_document(saved.id) is False
-    assert storage.get_document(saved.id) is None
+    assert storage.delete_document(saved.id, "local") is True
+    assert storage.delete_document(saved.id, "local") is False
+    assert storage.get_document(saved.id, "local") is None
     assert count(database, "chats") == 0
     assert "МАРКЕР-УДАЛЕНИЯ".encode() not in database.read_bytes()
+
+
+def test_another_owner_cannot_see_or_delete(database):
+    saved = save()
+
+    assert storage.get_document(saved.id, "other") is None
+    assert storage.list_documents("other") == []
+    assert storage.delete_document(saved.id, "other") is False
+    assert storage.get_document(saved.id, "local") == saved
 
 
 @pytest.mark.parametrize("hours, age, alive", [(None, 23, True), (None, 25, False), ("1", 2, False)])
@@ -78,4 +87,4 @@ def test_expired_documents_are_deleted(database, monkeypatch, hours, age, alive)
     storage.purge_expired()
 
     assert count(database, "documents") == count(database, "chats") == int(alive)
-    assert (storage.get_document(saved.id) is not None) is alive
+    assert (storage.get_document(saved.id, "local") is not None) is alive

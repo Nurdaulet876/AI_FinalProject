@@ -19,6 +19,8 @@ def environment(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "fake")
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
     monkeypatch.delenv("DOC_TTL_HOURS", raising=False)
+    # Весь этот файл проверяет режим без входа; режим с входом — в test_auth.py.
+    monkeypatch.delenv("AUTH_REQUIRED", raising=False)
     temporary = tmp_path / "uploads"
     temporary.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temporary))
@@ -76,6 +78,12 @@ def test_mapping_and_personal_data_are_not_stored(client, environment, gold):
     stored = database(environment)
     for value in [*response.json()["mapping"].values(), *(item["value"] for item in gold["pii"])]:
         assert value.encode() not in stored
+
+
+def test_without_auth_documents_belong_to_local(client):
+    document_id = upload(client).json()["id"]
+
+    assert storage.get_document(document_id, storage.LOCAL_OWNER) is not None
 
 
 def test_file_name_is_not_stored(client, environment):
