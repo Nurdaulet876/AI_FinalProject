@@ -1,9 +1,9 @@
 {
   "meta": {
-    "provider": "gemini",
-    "model": "gemini-3.5-flash-lite",
+    "provider": "claude",
+    "model": "claude-haiku-5-5",
     "pairs": 3,
-    "date": "2026-12-20T09:34:13+00:00"
+    "date": "2026-12-20T13:34:58+00:00"
   },
   "metrics": {
     "change_precision": {
@@ -17,22 +17,38 @@
       "den": 17
     },
     "risk_precision": {
-      "value": 0.8181818181818182,
-      "num": 9,
-      "den": 11
+      "value": 0.8,
+      "num": 8,
+      "den": 10
     },
     "risk_recall": {
-      "value": 0.9,
-      "num": 9,
+      "value": 0.8,
+      "num": 8,
       "den": 10
     },
     "grounding": {
-      "value": 1.0,
-      "num": 17,
+      "value": 0.9411764705882353,
+      "num": 16,
       "den": 17
     }
   },
   "errors": {
+    "service_en": [
+      [
+        "пропущен риск",
+        "appeared",
+        "4.1",
+        "4.1",
+        "non_refundable"
+      ],
+      [
+        "лишний риск",
+        "changed",
+        "4.1",
+        "4.1",
+        "non_refundable"
+      ]
+    ],
     "service_ru": [
       [
         "пропущен риск",
@@ -47,13 +63,6 @@
         "3.3",
         "3.3",
         "non_refundable"
-      ],
-      [
-        "лишний риск",
-        "appeared",
-        "4.1",
-        "4.1",
-        "vague_term"
       ]
     ]
   }

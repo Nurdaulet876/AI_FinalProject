@@ -64,10 +64,10 @@ pip install -r requirements.txt
 uvicorn app.api:app --reload
 ```
 
-In a second terminal:
+In a second terminal, from the project folder:
 
 ```bash
-cd AI_FinalProject/frontend
+cd frontend
 npm ci
 npm run dev
 ```
@@ -105,13 +105,13 @@ Variables set in the shell take precedence over `.env`.
 |---|---|---|
 | `LLM_PROVIDER` | `fake` | `fake`, `claude` or `gemini` |
 | `ANTHROPIC_API_KEY` | – | required for `claude` |
-| `CLAUDE_MODEL` | `claude-haiku-5-5` | Claude model for analysis and chat; the chat also sends `effort`, so pick a model that supports it |
+| `CLAUDE_MODEL` | `claude-haiku-5-5` | Claude model for analysis and chat; the chat also sends `effort=low`: Haiku 5.5 [supports it](https://platform.claude.com/docs/en/build-with-claude/effort), but some older models (e.g. Haiku 4.5) do not |
 | `GEMINI_API_KEY` | – | required for `gemini`, and for chat with `claude` |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model for analysis and chat |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model for analysis and chat |
 | `GEMINI_EMBED_MODEL` | `gemini-embedding-2` | embedding model |
 | `DOC_TTL_HOURS` | `24` | retention for users who have not chosen one in the settings |
 | `RAG_TOP_K` | `4` | clauses passed to the chat model |
-| `RAG_MIN_SCORE` | `0.65` for Gemini | below this similarity the chat refuses without calling the model |
+| `RAG_MIN_SCORE` | `0.65` with `claude` and `gemini`, `0.15` with `fake` | if the best clause similarity is below this, the chat refuses without calling the model; both real providers use Gemini embeddings, so they share the threshold |
 | `DB_PATH` | `data/app.db` | SQLite file |
 | `AUTH_SECRET` | random at startup | signs session cookies; if empty, a restart signs everyone out |
 | `COOKIE_SECURE` | `false` | set `true` behind HTTPS |
@@ -191,13 +191,15 @@ After the first run we reviewed disputed gold labels against the contract texts 
 
 Both versions are redacted together, so the same person gets the same placeholder. Clauses are matched by text similarity and number without the LLM; the LLM analyses each version and explains the changes in one request.
 
-Measured by `python eval/run_compare.py` on 3 synthetic pairs (`data/compare`, `gemini-3.5-flash-lite`; not run on Claude):
+Measured by `python eval/run_compare.py` on 3 synthetic pairs (`data/compare`), both runs on 2026-12-20. Reports: [Gemini](eval/results/compare-gemini-3.5-flash-lite.md), [Claude](eval/results/compare.md) (the script overwrites `compare.*` with the latest run).
 
-| Metric | Value |
-|---|---|
-| Changed clauses, precision / recall | 100% (17/17) / 100% (17/17) |
-| Risk changes, precision / recall | 82% (9/11) / 90% (9/10) |
-| Explanations with both quotes verified | 100% (17/17) |
+| Metric | Gemini 3.5 Flash Lite | Claude Haiku 5.5 |
+|---|---|---|
+| Changed clauses, precision / recall (no LLM) | 100% (17/17) / 100% (17/17) | 100% (17/17) / 100% (17/17) |
+| Risk changes, precision / recall | 82% (9/11) / 90% (9/10) | 80% (8/10) / 80% (8/10) |
+| Explanations with both quotes verified | 100% (17/17) | 94% (16/17) |
+
+Both Claude risk errors are of one kind: a non-refundable payment risk that should be "appeared" was reported as "changed", which counts as one miss and one extra. Gemini made the same error in one of these two clauses.
 
 The set is small and the matching thresholds were tuned on it, so these numbers are optimistic.
 
@@ -208,7 +210,7 @@ The set is small and the matching thresholds were tuned on it, so these numbers 
 - **Durations and periodic dates** ("6 months", "first day of each month") are sometimes not extracted.
 - **Hidden fees** are sometimes missed.
 - Silent acceptance clauses may be flagged as vague wording.
-- Gemini was evaluated with `gemini-3.5-flash-lite` because of free-tier limits (5 requests per minute and 20 per day for `gemini-3.8-flash`), so numbers for the default Gemini model are unknown.
+- Gemini was evaluated only with `gemini-3.5-flash-lite`, the default, because of free-tier limits (5 requests per minute and 20 per day for `gemini-3.8-flash`).
 - Similarity of answerable and unanswerable questions overlaps, so most refusals rely on the model itself.
 - Sign-in by email and password, but no password reset and no brute-force protection; not intended for public deployment.
 
@@ -220,4 +222,11 @@ The set is small and the matching thresholds were tuned on it, so these numbers 
 
 ## Project documents
 
-[PLAN.md](PLAN.md) (plan), [DECISIONS.md](DECISIONS.md) (decisions and agent mistakes), [docs/ui-reference.html](docs/ui-reference.html) (design reference).
+- [PLAN.md](PLAN.md): plan, written before the code
+- [DECISIONS.md](DECISIONS.md): decisions and agent mistakes
+- [REFLECTION.md](REFLECTION.md): reflection on working with the agent
+- [CLAUDE.md](CLAUDE.md): instructions for the agent
+- [agent-logs/](agent-logs/): exported agent session logs (not every session)
+- [docs/ui-reference.html](docs/ui-reference.html): design reference
+
+The project was built with [Claude Code](https://claude.com/claude-code).

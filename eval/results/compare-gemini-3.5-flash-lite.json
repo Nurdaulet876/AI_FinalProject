@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "pairs": 3,
+    "date": "2026-12-20T09:34:13+00:00"
+  },
+  "metrics": {
+    "change_precision": {
+      "value": 1.0,
+      "num": 17,
+      "den": 17
+    },
+    "change_recall": {
+      "value": 1.0,
+      "num": 17,
+      "den": 17
+    },
+    "risk_precision": {
+      "value": 0.8181818181818182,
+      "num": 9,
+      "den": 11
+    },
+    "risk_recall": {
+      "value": 0.9,
+      "num": 9,
+      "den": 10
+    },
+    "grounding": {
+      "value": 1.0,
+      "num": 17,
+      "den": 17
+    }
+  },
+  "errors": {
+    "service_ru": [
+      [
+        "пропущен риск",
+        "appeared",
+        "3.3",
+        "3.3",
+        "non_refundable"
+      ],
+      [
+        "лишний риск",
+        "changed",
+        "3.3",
+        "3.3",
+        "non_refundable"
+      ],
+      [
+        "лишний риск",
+        "appeared",
+        "4.1",
+        "4.1",
+        "vague_term"
+      ]
+    ]
+  }
+}

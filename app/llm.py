@@ -17,7 +17,7 @@ from pathlib import Path
 
 logger = logging.getLogger("smartdocument.llm")
 
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5"
 # Thinking у Claude тоже расходует max_tokens, поэтому запас большой.
 CLAUDE_MAX_TOKENS = 16_000
